@@ -676,6 +676,7 @@ const NAV = {
 const ROLE_ROUTES = { buyer: ['feed', 'offer', 'my', 'onboard', 'profile', 'terms', 'complain'], shop: ['shop', 'shop-new', 'shop-check', 'shop-setup', 'shop-place', 'profile', 'terms'], owner: ['profile', 'terms'], registrar: ['profile', 'terms'] };
 
 async function resolve(route) {
+  if (route.includes('=')) route = ''; // посилання з листа (#access_token=…, #error=…) ведуть на головну
   const u = st.user = await api.me();
   if (st.recovery == null) st.recovery = /[?&]recovery=1/.test(location.search);
   if (st.recovery) {
