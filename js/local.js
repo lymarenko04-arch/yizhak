@@ -213,6 +213,21 @@ export const localApi = {
   },
 
   async acceptTerms() { const db = load(); const s = needShop(db); s.terms_at = now(); save(db); return s; },
+  async resetPassword() { fail('Відновлення пароля працює лише на сайті.'); },
+  async complain({ offer_id, shop_id, reason, details }) {
+    const db = load(); const u = needMe(db); db.complaints ||= [];
+    if (db.complaints.some(c => c.reporter_id === u.id && c.offer_id === offer_id)) fail('Ви вже поскаржилися на цей набір. Ми розглянемо скаргу.');
+    db.complaints.push({ id: uid(), reporter_id: u.id, shop_id, offer_id, reason, details: String(details || '').trim().slice(0, 600) || null, status: 'new', created_at: now() });
+    save(db);
+  },
+  async ownerComplaints() {
+    const db = load();
+    return (db.complaints || []).slice().reverse().map(c => {
+      const s = db.shops.find(x => x.id === c.shop_id), o = db.offers.find(x => x.id === c.offer_id), w = db.users.find(x => x.id === c.reporter_id);
+      return { ...c, shop: s && { name: s.name, shop_no: s.shop_no }, offer: o && { title: o.title }, who: w && { name: w.name, client_no: w.client_no, phone: w.phone } };
+    });
+  },
+  async ownerComplaintDone(id, done) { const db = load(); const c = (db.complaints || []).find(x => x.id === id); if (c) c.status = done ? 'done' : 'new'; save(db); },
   async ownerSetShop(id, patch) { const db = load(); const s = db.shops.find(x => x.id === id); Object.assign(s, patch); save(db); return s; },
 
   async setShopPoint(lat, lng) {

@@ -399,3 +399,10 @@ body.present main#screen { padding: 0; }
   .report .rep-ctl .seg { width: 380px; } .report .rep-ctl .seg button { white-space: nowrap; }
   .report .rep-ctl .link-btn { margin-left: auto; }
 }
+
+/* ---- скарги ---- */
+.complain-link { display: block; margin: 14px auto 0; color: var(--muted); font-size: 14px; text-decoration: underline; }
+.reasons { border: 0; padding: 0; margin: 0 0 12px; }
+.reasons .check { margin: 0 0 8px; }
+.complaints-card { display: block; color: inherit; text-decoration: none; }
+.complaints-card.has-new { border: 1.5px solid var(--red); }

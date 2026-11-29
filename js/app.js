@@ -84,7 +84,18 @@ V.login = () => {
   <div class="field"><label for="e-mail">Пошта</label><input id="e-mail" name="email" type="email" autocomplete="email" inputmode="email" placeholder="olena@gmail.com" required></div>
   ${pwField('e-pw', 'current-password')}
   <button class="btn wide">Увійти</button></form>
-  ${lmLink('', 'Назад')}`;
+  ${lmLink('forgot', 'Забули пароль?')}${lmLink('', 'Назад')}`;
+  if (st.lm === 'forgot') return `${head}<h2>Відновлення пароля</h2>
+  ${st.recoveryFail ? '<div class="notice">Посилання застаріло або вже використане. Надішліть лист ще раз.</div>' : ''}
+  <p class="sub">Вкажіть пошту, з якою реєструвалися. Ми надішлемо посилання, щоб задати новий пароль.</p>
+  <form data-form="forgot" novalidate>
+  <div class="field"><label for="f-mail">Пошта</label><input id="f-mail" name="email" type="email" autocomplete="email" inputmode="email" placeholder="olena@gmail.com" required></div>
+  <button class="btn wide">Надіслати посилання</button></form>
+  ${lmLink('in', 'Згадали пароль? Увійти')}`;
+  if (st.lm === 'rsent') return `${head}<h2>Перевірте пошту</h2>
+  <div class="card"><p style="margin:0">Якщо акаунт із поштою <b>${esc(st.sentTo || '')}</b> існує, ми надіслали на неї лист.</p>
+  <p class="meta" style="margin:8px 0 0">Відкрийте лист від Їжака й натисніть посилання. Воно діє 1 годину. Якщо листа немає, перевірте папку «Спам».</p></div>
+  ${lmLink('forgot', 'Надіслати ще раз')}${lmLink('in', 'Увійти')}`;
   if (st.lm === 'up') return `${head}<h2>Реєстрація з поштою</h2>
   <p class="sub">Тоді ви зможете увійти у свій акаунт з будь-якого телефона.</p>
   <form data-form="emailup" novalidate>
@@ -113,6 +124,25 @@ V.login = () => {
   <button class="btn wide">Продовжити</button></form>
   <details class="card fresh-card" style="margin-top:14px"><summary><b>Свіжість гарантуємо правилами</b> <span class="meta">· які терміни допускає Їжак</span></summary><div style="margin-top:10px">${BUYER_RULES_HTML}</div></details>
   ${emailOn() ? `<div class="or">або</div>${lmLink('up', 'Зареєструватися з поштою і паролем')}${lmLink('in', 'Я вже маю акаунт із поштою — увійти')}` : ''}`;
+};
+
+V.reset = () => `<h2>Новий пароль</h2><p class="sub">Придумайте новий пароль для входу. Щонайменше 8 символів.</p>
+  <form data-form="resetpw" novalidate>${pwField('r-pw', 'new-password').replace('minlength="6"', 'minlength="8" maxlength="72"')}
+  <button class="btn wide">Зберегти пароль</button></form>`;
+
+// ----- скарги -----
+const REASONS = { spoiled: 'Зіпсовані або прострочені продукти', mismatch: 'Набір не відповідає опису', price: 'Інша ціна або доплата', closed: 'Заклад зачинений, набір не видали', rude: 'Грубе ставлення', other: 'Інше' };
+V.complain = async id => {
+  const o = await api.getOffer(id);
+  if (!o) return `${back('feed')}<div class="card empty"><p><b>Набір не знайдено</b></p></div>`;
+  return `${back('offer/' + o.id)}<h2>Поскаржитися</h2>
+  <p class="sub">${esc(o.title)} · ${esc(o.shop.name)}. Скаргу побачить лише команда Їжака, не магазин.</p>
+  <form data-form="complain" data-offer="${o.id}" data-shop="${o.shop.id}" novalidate>
+  <fieldset class="reasons"><legend class="label">Що сталося?</legend>
+  ${Object.entries(REASONS).map(([k, v], i) => `<label class="check"><input type="radio" name="reason" value="${k}" ${i ? '' : 'checked'}><span>${v}</span></label>`).join('')}</fieldset>
+  <div class="field"><label for="c-text">Розкажіть коротко (необов’язково)</label><textarea id="c-text" name="details" rows="3" maxlength="600" placeholder="Наприклад: молоко було прострочене на 2 дні."></textarea></div>
+  <button class="btn wide">Надіслати скаргу</button></form>
+  <p class="meta" style="margin-top:12px">Якщо хтось отруївся, спершу зверніться до лікаря (103). Потім напишіть нам.</p>`;
 };
 
 V.onboard = () => `<h2>Вітаємо, ${esc(st.user.name)}!</h2><p class="sub">Ще два кроки, і покажемо набори поруч.</p>${profileForm(true)}<div class="card fresh-card" style="margin-top:14px"><b>Свіжість гарантуємо правилами</b><div style="margin-top:8px">${BUYER_RULES_HTML}</div></div>`;
@@ -208,7 +238,8 @@ V.offer = async id => {
   <a class="btn ghost wide" style="margin-top:12px" href="${mapsUrl(o.shop)}" target="_blank" rel="noopener">${ic.route}Маршрут у Google Maps</a></div>
   <div class="notice">${o.free ? `<b>Безкоштовний набір</b> для пільгових категорій. При отриманні покажіть код і документ: ${Object.values(GROUP_DOCS).join(', ')}.`
     : `<b>Оплата в магазині</b> при отриманні, готівкою або карткою. Ціна остаточна, без доплат.`}</div>
-  <button class="btn wide" data-act="reserve" data-id="${o.id}" ${ok ? '' : 'disabled'}>${ok ? 'Забронювати' : 'Набори закінчились'}</button>`;
+  <button class="btn wide" data-act="reserve" data-id="${o.id}" ${ok ? '' : 'disabled'}>${ok ? 'Забронювати' : 'Набори закінчились'}</button>
+  <a class="link-btn complain-link" href="#/complain/${o.id}">Поскаржитися на набір чи заклад</a>`;
 };
 
 V.my = async () => {
@@ -233,7 +264,8 @@ function histCard(r) {
   ${r.status === 'picked' && !r.rating ? `<div class="stars" role="group" aria-label="Оцінка">${[1, 2, 3, 4, 5].map(n => `<button class="${n <= pick ? 'on' : ''}" data-act="star" data-id="${r.id}" data-n="${n}" aria-label="${n} з 5">★</button>`).join('')}</div>
     <form data-form="review" data-id="${r.id}"><div class="field"><label for="rv-${r.id}">Відгук (необов’язково)</label><textarea id="rv-${r.id}" name="text" rows="2" placeholder="Чи все було свіже?"></textarea></div>
     <button class="btn alt small">Надіслати відгук</button></form>` : ''}
-  ${r.rating ? `<p class="meta">Ваша оцінка: ${'★'.repeat(r.rating)}${'☆'.repeat(5 - r.rating)}${r.review ? ` · «${esc(r.review)}»` : ''}</p>` : ''}</div>`;
+  ${r.rating ? `<p class="meta">Ваша оцінка: ${'★'.repeat(r.rating)}${'☆'.repeat(5 - r.rating)}${r.review ? ` · «${esc(r.review)}»` : ''}</p>` : ''}
+  ${r.offer_id && r.status !== 'cancelled' ? `<a class="link-btn complain-link" href="#/complain/${r.offer_id}">Поскаржитися</a>` : ''}</div>`;
 }
 
 // ----- магазин -----
@@ -386,7 +418,8 @@ async function ownerLock() {
   <form data-form="ownerin" novalidate style="text-align:left;margin-top:12px">
   <div class="field"><label for="ow-mail">Пошта</label><input id="ow-mail" name="email" type="email" autocomplete="username" inputmode="email"></div>
   <div class="field"><label for="ow-pw">Пароль</label><input id="ow-pw" name="password" type="password" autocomplete="current-password" maxlength="72"></div>
-  <button class="btn wide">Увійти</button></form></div>`;
+  <button class="btn wide">Увійти</button></form>
+  <button type="button" class="link-btn" data-act="forgotpw">Забули пароль?</button></div>`;
 }
 // Двофакторний захист у кабінеті власника.
 async function mfaCard() {
@@ -421,12 +454,30 @@ V.owner = async () => {
   <div class="card"><div class="label">Видано наборів</div><div class="big">${num(s.orders)}</div><div class="meta">безкоштовно ${num(s.freeOrders)}</div></div></div>
   <div class="split"><div class="card"><div class="label">Оборот магазинів</div><div class="big">${money(s.turnover)}</div></div>
   <div class="card"><div class="label">Пільговиків</div><div class="big">${num(s.vulnerable)}</div><div class="meta">зареєстровано</div></div></div>
+  ${await complaintsCard()}
   <a class="btn alt wide" href="#/owner-report" style="margin-bottom:12px">${ic.chart}Екран для відео і звіту</a>
   ${api.mode === 'server' ? await mfaCard() : ''}
   ${g.html}
   ${cities.length ? `<div class="card"><div class="label" style="margin-bottom:4px">По містах</div><table class="tbl"><tr><th>Місто</th><th>Магазини</th><th>Видано</th><th>Кг</th></tr>
   ${cities.map(([c, v]) => `<tr><td>${esc(c)}</td><td>${v.shops}</td><td>${v.orders}</td><td>${num(v.kg)}</td></tr>`).join('')}</table></div>` : ''}
   ${api.mode === 'local' ? '<button class="btn ghost wide" data-act="ownerout">Вийти з кабінету власника</button>' : ''}`;
+};
+
+async function complaintsCard() {
+  const cs = await api.ownerComplaints().catch(() => []), n = cs.filter(c => c.status === 'new').length;
+  return `<a class="card complaints-card ${n ? 'has-new' : ''}" href="#/owner-complaints"><div class="row"><b>Скарги</b><span class="pill ${n ? 'red' : 'gray'}">${n ? `нових: ${n}` : 'нових немає'}</span></div>
+  <p class="meta" style="margin:4px 0 0">Усього ${cs.length}. Натисніть, щоб переглянути.</p></a>`;
+}
+V['owner-complaints'] = async () => {
+  const cs = await api.ownerComplaints(), fresh = cs.filter(c => c.status === 'new'), old = cs.filter(c => c.status !== 'new');
+  const card = c => `<div class="card" style="margin:0"><div class="row"><b>${REASONS[c.reason] || esc(c.reason)}</b><span class="pill ${c.status === 'new' ? 'red' : 'gray'}">${c.status === 'new' ? 'нова' : 'розглянуто'}</span></div>
+    <div class="meta">${fmtDt(c.created_at)} · <a href="#/owner-shop/${c.shop_id}">${esc(c.shop?.name || 'заклад')}${c.shop?.shop_no ? ` № ${c.shop.shop_no}` : ''}</a>${c.offer?.title ? ` · ${esc(c.offer.title)}` : ''}</div>
+    ${c.details ? `<p style="margin:6px 0">«${esc(c.details)}»</p>` : ''}
+    <div class="meta">Від: ${esc(c.who?.name || 'покупець')}${c.who?.client_no ? ` № ${c.who.client_no}` : ''}${c.who?.phone ? ` · <a href="tel:${esc(c.who.phone)}">${esc(c.who.phone)}</a>` : ''}</div>
+    <button class="btn ${c.status === 'new' ? 'alt' : 'ghost'} small" style="margin-top:8px" data-act="cdone" data-id="${c.id}" data-v="${c.status === 'new' ? 1 : 0}">${c.status === 'new' ? 'Розглянуто' : 'Повернути в нові'}</button></div>`;
+  return `${back('owner', 'До обліку')}<h2>Скарги</h2><p class="sub">Нові спершу. Якщо скарг на заклад багато, його можна приховати на сторінці закладу.</p>
+  <div class="list">${fresh.map(card).join('') || '<p class="meta">Нових скарг немає.</p>'}</div>
+  ${old.length ? `<div class="label" style="margin:16px 0 8px">Розглянуті</div><div class="list">${old.map(card).join('')}</div>` : ''}`;
 };
 
 // ----- власник: магазини -----
@@ -622,10 +673,17 @@ const NAV = {
   shop: [['shop', 'Зведення', ic.chart], ['shop-new', 'Новий набір', ic.add], ['shop-check', 'Видача', ic.box], ['profile', 'Профіль', ic.me]],
   owner: [['owner', 'Облік', ic.chart], ['owner-shops', 'Магазини', ic.box], ['owner-goal', 'Мета', ic.flag], ['profile', 'Профіль', ic.me]],
 };
-const ROLE_ROUTES = { buyer: ['feed', 'offer', 'my', 'onboard', 'profile', 'terms'], shop: ['shop', 'shop-new', 'shop-check', 'shop-setup', 'shop-place', 'profile', 'terms'], owner: ['profile', 'terms'], registrar: ['profile', 'terms'] };
+const ROLE_ROUTES = { buyer: ['feed', 'offer', 'my', 'onboard', 'profile', 'terms', 'complain'], shop: ['shop', 'shop-new', 'shop-check', 'shop-setup', 'shop-place', 'profile', 'terms'], owner: ['profile', 'terms'], registrar: ['profile', 'terms'] };
 
 async function resolve(route) {
   const u = st.user = await api.me();
+  if (st.recovery == null) st.recovery = /[?&]recovery=1/.test(location.search);
+  if (st.recovery) {
+    history.replaceState(null, '', location.pathname + '#/' + (u ? 'reset' : 'login'));
+    if (u) return 'reset';
+    st.recovery = false; st.recoveryFail = true; st.lm = 'forgot'; return 'login';
+  }
+  if (route === 'login' && ['forgot', 'rsent'].includes(st.lm)) return 'login';
   if (api.mode === 'server') st.ownerOk = u?.role === 'owner' && (!route.startsWith('owner') || (await api.ownerState()).ok);
   if (route.startsWith('owner')) return st.ownerOk ? (route === 'owner-lock' ? 'owner' : route) : 'owner-lock';
   if (!u) return ['login', 'terms'].includes(route) ? route : '';
@@ -651,7 +709,7 @@ async function render() {
     <span style="display:flex;gap:6px;align-items:center">${api.mode === 'local' ? '<span class="testbadge">тест</span>' : ''}${u && u.role === 'buyer' && u.city && !owner ? `<a class="city" href="#/profile">${esc(u.city)}</a>` : ''}</span>`;
   const items = owner ? NAV.owner : u && !['', 'login', 'onboard', 'owner-lock'].includes(route) && !(route === 'shop-setup' && !(await api.myShop())) ? NAV[u.role] || null : null;
   const nav = $('#nav'); nav.hidden = !items;
-  nav.innerHTML = items ? items.map(([k, l, i]) => `<a href="#/${k}" class="${route === k || (route === 'offer' && k === 'feed') || (route === 'owner-shop' && k === 'owner-shops') ? 'on' : ''}" ${route === k ? 'aria-current="page"' : ''}>${i}${l}</a>`).join('') : '';
+  nav.innerHTML = items ? items.map(([k, l, i]) => `<a href="#/${k}" class="${route === k || (route === 'offer' && k === 'feed') || (route === 'owner-shop' && k === 'owner-shops') || (route === 'owner-complaints' && k === 'owner') ? 'on' : ''}" ${route === k ? 'aria-current="page"' : ''}>${i}${l}</a>`).join('') : '';
   if (route === '' && !st.introDone) {
     const w = $('.welcome.intro'), h = w?.querySelector('.w-hero');
     if (h) { const q = h.getBoundingClientRect(); w.style.setProperty('--drop', Math.max(0, (innerHeight - q.height) / 2 - q.top) + 'px'); }
@@ -686,6 +744,8 @@ const A = {
   oshop: async el => { await api.ownerSetShop(el.dataset.id, { [el.dataset.k]: el.dataset.v === '1' }); toast('Збережено.'); render(); },
   operiod: el => { st.oPeriod = el.dataset.v; render(); },
   repgo: () => repRun(),
+  cdone: async el => { await api.ownerComplaintDone(el.dataset.id, el.dataset.v === '1'); render(); },
+  forgotpw: () => { st.lm = 'forgot'; go('login'); },
   repmode: el => { st.repDemo = el.dataset.v === '1'; render(); },
   lmode: el => { st.lm = el.dataset.m; render(); },
   tourno: () => { localStorage.setItem('yizhak.tourSeen', '1'); render(); },
@@ -757,6 +817,9 @@ const F = {
   },
   code: async d => { st.found = await api.findByCode(d.code); if (!st.found) toast('Активної броні з таким кодом немає. Перевірте цифри.'); render(); },
   review: async (d, f) => { await api.review(f.dataset.id, st.stars[f.dataset.id] || 0, d.text); toast('Дякуємо за відгук!'); render(); },
+  forgot: async d => { st.sentTo = await api.resetPassword(d.email); st.recoveryFail = false; st.lm = 'rsent'; render(); },
+  resetpw: async d => { await api.changePassword(d.password); st.recovery = false; toast('Пароль змінено. Ви увійшли.'); go(''); },
+  complain: async (d, f) => { await api.complain({ offer_id: f.dataset.offer, shop_id: f.dataset.shop, reason: d.reason, details: d.details }); toast('Дякуємо. Скаргу отримала команда Їжака.'); go('my'); },
   newpw: async d => { await api.changePassword(d.password); toast('Пароль змінено.'); render(); },
   ownerin: async d => {
     const s = await api.ownerSignIn(d); st.user = await api.me();

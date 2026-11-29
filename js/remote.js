@@ -140,6 +140,25 @@ export const remoteApi = {
     if (r.error) fail('Невірний код. Перевірте, що час на телефоні правильний, і введіть свіжі 6 цифр.');
   },
 
+  // Лист із посиланням для нового пароля. Посилання веде назад на сайт з ?recovery=1.
+  async resetPassword(email) {
+    email = String(email || '').trim().toLowerCase();
+    if (!EMAIL.test(email)) fail('Перевірте пошту. Наприклад: olena@gmail.com');
+    authOk(await sb.auth.resetPasswordForEmail(email, { redirectTo: location.origin + location.pathname + '?recovery=1' }));
+    return email;
+  },
+
+  // ----- скарги -----
+  async complain({ offer_id, shop_id, reason, details }) {
+    if (!(await this.me())) fail('Увійдіть, щоб поскаржитися.');
+    ok(await sb.from('complaints').insert({ offer_id: offer_id || null, shop_id, reason, details: String(details || '').trim().slice(0, 600) || null }));
+  },
+  async ownerComplaints() {
+    return ok(await sb.from('complaints').select('id,shop_id,offer_id,reason,details,status,created_at,shop:shops(name,shop_no),offer:offers(title),who:profiles(name,client_no,phone)')
+      .order('created_at', { ascending: false }).limit(300));
+  },
+  async ownerComplaintDone(id, done) { ok(await sb.from('complaints').update({ status: done ? 'done' : 'new' }).eq('id', id)); },
+
   async changePassword(pw) {
     if (String(pw || '').length < 8) fail('Новий пароль має бути щонайменше з 8 символів.');
     if (String(pw).length > 72) fail('Пароль задовгий: максимум 72 символи.');
