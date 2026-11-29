@@ -243,6 +243,15 @@ export const remoteApi = {
     // Лист команді про нову скаргу. Якщо не вдалося — скарга однаково збережена й видна в кабінеті власника.
     sb.functions.invoke('complaint-notify', { body: { id: c.id } }).catch(() => {});
   },
+  async sendIdea({ kind, text, contact }) {
+    if (!(await this.me())) fail('Увійдіть, щоб надіслати.');
+    text = String(text || '').trim(); if (!text) fail('Напишіть кілька слів.');
+    ok(await sb.from('ideas').insert({ kind, text: text.slice(0, 1000), contact: String(contact || '').trim().slice(0, 120) || null }));
+  },
+  async ownerIdeas() {
+    return ok(await sb.from('ideas').select('id,kind,text,contact,status,created_at,who:profiles(name,client_no,phone)').order('created_at', { ascending: false }).limit(300));
+  },
+  async ownerIdeaDone(id, done) { ok(await sb.from('ideas').update({ status: done ? 'done' : 'new' }).eq('id', id)); },
   async ownerComplaints() {
     return ok(await sb.from('complaints').select('id,shop_id,offer_id,reason,details,status,created_at,shop:shops(name,shop_no),offer:offers(title),who:profiles(name,client_no,phone)')
       .order('created_at', { ascending: false }).limit(300));

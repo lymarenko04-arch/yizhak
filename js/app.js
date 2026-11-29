@@ -140,6 +140,40 @@ V.complain = async id => {
   <button class="btn wide">Надіслати скаргу</button></form>
   <p class="meta" style="margin-top:12px">Якщо хтось отруївся, спершу телефонуйте 103.</p>`;
 };
+// ----- де нас знайти -----
+const SOCIAL = [['instagram', 'Instagram'], ['telegram', 'Telegram'], ['facebook', 'Facebook'], ['youtube', 'YouTube'], ['tiktok', 'TikTok']];
+function contactsBox(open) {
+  const c = CONFIG.CONTACTS || {};
+  const links = SOCIAL.filter(([k]) => c[k]).map(([k, n]) => `<a class="btn ghost" href="${esc(c[k])}" target="_blank" rel="noopener">${n}</a>`).join('');
+  const phones = (c.phones || []).map(p => `<a href="tel:${esc(p)}">${esc(p)}</a>`).join('<br>');
+  return `<details class="card more-box" ${open ? 'open' : ''}><summary><b>Де нас знайти?</b><span class="meta">соцмережі, пошта, телефон</span></summary>
+  ${links ? `<div class="social">${links}</div>` : ''}
+  <p style="margin:10px 0 0">Пошта: <a href="mailto:${esc(c.email)}">${esc(c.email)}</a>${phones ? `<br>Телефон: ${phones}` : ''}</p></details>`;
+}
+// ----- допоможіть Їжаку -----
+const HELP = {
+  idea: ['💡', 'Ідея', 'Що покращити в Їжаку?', 'Наприклад: додати нагадування за годину до видачі.'],
+  partner: ['🏪', 'Порадити заклад', 'Який заклад варто запросити?', 'Назва і адреса. Наприклад: пекарня «Колосок», вул. Соборна, 12.'],
+  volunteer: ['🙋', 'Стати волонтером', 'Чим можете допомогти?', 'Наприклад: розклеїти оголошення, поговорити з магазинами, дизайн, відео.'],
+  money: ['💰', 'Підтримати грошима', 'Як хочете підтримати?', 'Наприклад: разово або щомісяця, як компанія чи особисто.'],
+};
+V.help = () => {
+  const k = HELP[st.helpKind] ? st.helpKind : 'idea', h = HELP[k], c = CONFIG.CONTACTS || {};
+  return `${back('profile', 'Профіль')}<h2>Допоможіть Їжаку рости</h2>
+  <p class="sub">Їжак — молодий проєкт. Кожна ідея, порада чи гривня допомагає рятувати більше їжі.</p>
+  <div class="help-kinds" role="group" aria-label="Чим допомогти">${Object.entries(HELP).map(([v, [e, n]]) => `<button class="${v === k ? 'on' : ''}" data-act="helpkind" data-v="${v}" aria-pressed="${v === k}"><span>${e}</span>${n}</button>`).join('')}</div>
+  ${k === 'money' && c.donate ? `<a class="btn wide" href="${esc(c.donate)}" target="_blank" rel="noopener" style="margin:6px 0 14px">Підтримати через Monobank</a><p class="meta" style="margin:0 0 12px">Або залиште повідомлення, і ми зв’яжемося з вами.</p>` : ''}
+  <form data-form="idea" data-kind="${k}" novalidate>
+  <div class="field"><label for="h-text">${h[2]}</label><textarea id="h-text" name="text" rows="4" maxlength="1000" placeholder="${h[3]}" required></textarea></div>
+  <div class="field"><label for="h-contact">Як з вами зв’язатися (можна пропустити)</label><input id="h-contact" name="contact" type="text" maxlength="120" placeholder="Телефон, Telegram або пошта"></div>
+  <button class="btn wide">Надіслати</button></form>
+  <div class="card" style="margin-top:16px"><b>⚠ Щось пішло не так?</b><p class="meta" style="margin:4px 0 0">Відкрийте набір і натисніть червону кнопку «Щось не так? Поскаржитися». Скарги роблять Їжак кращим.</p></div>
+  <div class="card"><b>📣 Розкажіть друзям</b><p class="meta" style="margin:4px 0 10px">Що більше людей і закладів, то більше врятованої їжі.</p><button class="btn ghost wide" data-act="share">Поділитися Їжаком</button></div>
+  ${contactsBox(true)}`;
+};
+V['help-thanks'] = () => `<div class="thanks">${FACE}<h2>Дякуємо!</h2>
+  <p class="sub">Їжак росте завдяки таким людям, як ви 💚<br>Ми прочитаємо кожне повідомлення.</p>
+  <a class="btn wide" href="#/">На головну</a></div>`;
 V['complain-thanks'] = () => `<div class="thanks">${FACE}<h2>Дякуємо!</h2>
   <p class="sub">Завдяки вам Їжак стає здоровішим 💚<br>Команда розгляне скаргу протягом 1–2 днів.</p>
   <a class="btn wide" href="#/feed">До наборів</a></div>`;
@@ -151,11 +185,11 @@ function profileForm(first) {
   return `<form data-form="profile" novalidate>
   ${first ? '' : `<div class="field"><label for="p-name">Ім’я</label><input id="p-name" name="name" type="text" value="${esc(u.name)}"></div>`}
   ${cityField('p-city', 'Ваше місто', u.city || '')}
-  ${u.role === 'buyer' ? `<div class="label" style="margin:6px 0 8px">Пільгова категорія (необов’язково)</div>
+  ${u.role === 'buyer' ? `${first ? '' : '<details class="card more-box"><summary><b>Змінити статус або пільгу</b><span class="meta">' + (u.category ? esc(GROUPS[u.category] || '') : 'пільги не вказано') + '</span></summary>'}<div class="label" style="margin:6px 0 8px">Пільгова категорія (необов’язково)</div>
   <p class="meta" style="margin:0 0 10px">Дає доступ до безкоштовних наборів. Документ ви лише показуєте продавцю при отриманні, ми його не зберігаємо.</p>
   <div class="radios"><label><input type="radio" name="category" value="" ${!u.category ? 'checked' : ''}>Не належу до пільгових категорій</label>
   ${Object.entries(GROUPS).map(([k, n]) => `<label><input type="radio" name="category" value="${k}" ${u.category === k ? 'checked' : ''}>${n}</label>`).join('')}</div>
-  <label class="check"><input type="checkbox" name="consent" ${u.consent_at ? 'checked' : ''}><span>Погоджуюсь, що Їжак зберігає моє ім’я, телефон і пільгову категорію, щоб продавець міг видати мені набір. Копії документів не зберігаються.</span></label>` : ''}
+  <label class="check"><input type="checkbox" name="consent" ${u.consent_at ? 'checked' : ''}><span>Погоджуюсь, що Їжак зберігає моє ім’я, телефон і пільгову категорію, щоб продавець міг видати мені набір. Копії документів не зберігаються.</span></label>${first ? '' : '</details>'}` : ''}
   <button class="btn wide">${first ? 'Готово' : 'Зберегти'}</button></form>`;
 }
 
@@ -169,7 +203,7 @@ function howTo(role) {
     : ['У вкладці <b>«Набори»</b> оберіть набір їжі поруч.', 'Натисніть <b>«Забронювати»</b>, і отримаєте код із 4 цифр.', 'Прийдіть у магазин у вказаний час, <b>покажіть код</b>, оплатіть на касі й заберіть.'];
   return `<div class="card howto"><h3 style="margin:0 0 8px">Як це працює</h3>
   <ol>${steps.map(t => `<li>${t}</li>`).join('')}</ol>
-  ${role === 'shop' ? '' : '<p class="meta" style="margin:0 0 12px"><b>Безкоштовні набори</b> для пенсіонерів, людей з інвалідністю, переселенців (ВПО), сиріт і багатодітних. Оберіть свою категорію нижче й візьміть посвідчення в магазин.</p>'}
+  ${role === 'shop' ? '' : '<p class="meta" style="margin:0 0 12px"><b>Безкоштовні набори</b> для пенсіонерів, людей з інвалідністю, переселенців (ВПО), сиріт і багатодітних. Свою категорію можна вказати нижче, у «Змінити статус або пільгу». Посвідчення візьміть у магазин.</p>'}
   <button class="btn wide" data-act="tour">Показати, куди натискати</button></div>`;
 }
 const tourOffer = () => localStorage.getItem('yizhak.tourSeen') ? '' : `<div class="card tour-offer"><b>Вперше тут?</b><p class="meta" style="margin:2px 0 10px">Покажемо на екрані, куди натискати. Це хвилина.</p>
@@ -194,6 +228,8 @@ V.profile = async () => {
     <form data-form="newpw" novalidate style="margin-top:8px">${pwField('n-pw', 'new-password').replace('minlength="6"', 'minlength="8" maxlength="72"')}<button class="btn alt wide">Зберегти новий пароль</button></form></details></div>`
     : `<div class="card must" style="margin-top:16px"><h3 style="margin:0 0 6px">Задайте пароль</h3><p class="meta" style="margin:0 0 10px">Зараз акаунт є лише на цьому телефоні. З паролем ви зможете входити за номером ${esc(u.phone || '')} з будь-якого пристрою.</p>
     <form data-form="setpw" novalidate>${pwField('sp-pw', 'new-password').replace('minlength="6"', 'minlength="8" maxlength="72"')}<button class="btn alt wide">Зберегти пароль</button></form></div>`) : ''}
+  <a class="card help-card" href="#/help">${FACE}<span><b>Допоможіть Їжаку рости</b><span class="meta">Ідея, порада, волонтерство чи гроші</span></span></a>
+  ${contactsBox()}
   <p class="meta" style="text-align:center;margin:16px 0 0"><a href="#/terms">Правила Їжака</a> · <a href="#/privacy">Політика конфіденційності</a></p>
   <div class="stack" style="margin-top:16px"><button class="btn ghost wide" data-act="logout" data-mail="${ai.hasPassword ? 1 : ''}">Вийти</button>
   ${api.mode === 'local' ? `<button class="btn alt wide" data-act="seed">Додати демо-магазини і набори (${esc(u.city || 'Київ')})</button>
@@ -460,6 +496,7 @@ V.owner = async () => {
   <div class="split"><div class="card"><div class="label">Оборот магазинів</div><div class="big">${money(s.turnover)}</div></div>
   <div class="card"><div class="label">Пільговиків</div><div class="big">${num(s.vulnerable)}</div><div class="meta">зареєстровано</div></div></div>
   ${await complaintsCard()}
+  ${await ideasCard()}
   <a class="btn alt wide" href="#/owner-report" style="margin-bottom:12px">${ic.chart}Екран для відео і звіту</a>
   ${api.mode === 'server' ? await mfaCard() : ''}
   ${g.html}
@@ -468,6 +505,21 @@ V.owner = async () => {
   ${api.mode === 'local' ? '<button class="btn ghost wide" data-act="ownerout">Вийти з кабінету власника</button>' : ''}`;
 };
 
+async function ideasCard() {
+  const xs = await api.ownerIdeas().catch(() => []), n = xs.filter(c => c.status === 'new').length;
+  return `<a class="card complaints-card" href="#/owner-ideas"><div class="row"><b>Ідеї та допомога</b><span class="pill ${n ? '' : 'gray'}">${n ? `нових: ${n}` : 'нових немає'}</span></div>
+  <p class="meta" style="margin:4px 0 0">Усього ${xs.length}. Ідеї, заклади, волонтери, підтримка.</p></a>`;
+}
+V['owner-ideas'] = async () => {
+  const xs = await api.ownerIdeas(), fresh = xs.filter(c => c.status === 'new'), old = xs.filter(c => c.status !== 'new');
+  const card = c => `<div class="card" style="margin:0"><div class="row"><b>${HELP[c.kind] ? HELP[c.kind][0] + ' ' + HELP[c.kind][1] : 'Інше'}</b><span class="pill ${c.status === 'new' ? '' : 'gray'}">${c.status === 'new' ? 'нове' : 'прочитано'}</span></div>
+    <p style="margin:6px 0">${esc(c.text)}</p>
+    <div class="meta">${fmtDt(c.created_at)} · ${esc(c.who?.name || 'користувач')}${c.who?.client_no ? ` № ${c.who.client_no}` : ''}${c.contact ? ` · ${esc(c.contact)}` : ''}${c.who?.phone ? ` · <a href="tel:${esc(c.who.phone)}">${esc(c.who.phone)}</a>` : ''}</div>
+    <button class="btn ${c.status === 'new' ? 'alt' : 'ghost'} small" style="margin-top:8px" data-act="idone" data-id="${c.id}" data-v="${c.status === 'new' ? 1 : 0}">${c.status === 'new' ? 'Прочитано' : 'Повернути в нові'}</button></div>`;
+  return `${back('owner', 'До обліку')}<h2>Ідеї та допомога</h2><p class="sub">Що пишуть люди в «Допоможіть Їжаку рости».</p>
+  <div class="list">${fresh.map(card).join('') || '<p class="meta">Нових повідомлень немає.</p>'}</div>
+  ${old.length ? `<div class="label" style="margin:16px 0 8px">Прочитані</div><div class="list">${old.map(card).join('')}</div>` : ''}`;
+};
 async function complaintsCard() {
   const cs = await api.ownerComplaints().catch(() => []), n = cs.filter(c => c.status === 'new').length;
   return `<a class="card complaints-card ${n ? 'has-new' : ''}" href="#/owner-complaints"><div class="row"><b>Скарги</b><span class="pill ${n ? 'red' : 'gray'}">${n ? `нових: ${n}` : 'нових немає'}</span></div>
@@ -678,7 +730,7 @@ const NAV = {
   shop: [['shop', 'Зведення', ic.chart], ['shop-new', 'Новий набір', ic.add], ['shop-check', 'Видача', ic.box], ['profile', 'Профіль', ic.me]],
   owner: [['owner', 'Облік', ic.chart], ['owner-shops', 'Магазини', ic.box], ['owner-goal', 'Мета', ic.flag], ['profile', 'Профіль', ic.me]],
 };
-const ROLE_ROUTES = { buyer: ['feed', 'offer', 'my', 'onboard', 'profile', 'terms', 'privacy', 'complain', 'complain-thanks'], shop: ['shop', 'shop-new', 'shop-check', 'shop-setup', 'shop-place', 'profile', 'terms', 'privacy'], owner: ['profile', 'terms', 'privacy'], registrar: ['profile', 'terms', 'privacy'] };
+const ROLE_ROUTES = { buyer: ['feed', 'offer', 'my', 'onboard', 'profile', 'terms', 'privacy', 'complain', 'complain-thanks', 'help', 'help-thanks'], shop: ['shop', 'shop-new', 'shop-check', 'shop-setup', 'shop-place', 'profile', 'terms', 'privacy', 'help', 'help-thanks'], owner: ['profile', 'terms', 'privacy', 'help', 'help-thanks'], registrar: ['profile', 'terms', 'privacy', 'help', 'help-thanks'] };
 
 async function resolve(route) {
   if (route.includes('=')) route = ''; // посилання з листа (#access_token=…, #error=…) ведуть на головну
@@ -719,7 +771,7 @@ async function render() {
     <span style="display:flex;gap:6px;align-items:center">${api.mode === 'local' ? '<span class="testbadge">тест</span>' : ''}${u && u.role === 'buyer' && u.city && !owner ? `<a class="city" href="#/profile">${esc(u.city)}</a>` : ''}</span>`;
   const items = owner ? NAV.owner : u && !['', 'login', 'onboard', 'owner-lock'].includes(route) && !(route === 'shop-setup' && !(await api.myShop())) ? NAV[u.role] || null : null;
   const nav = $('#nav'); nav.hidden = !items;
-  nav.innerHTML = items ? items.map(([k, l, i]) => `<a href="#/${k}" class="${route === k || (route === 'offer' && k === 'feed') || (route === 'owner-shop' && k === 'owner-shops') || (route === 'owner-complaints' && k === 'owner') ? 'on' : ''}" ${route === k ? 'aria-current="page"' : ''}>${i}${l}</a>`).join('') : '';
+  nav.innerHTML = items ? items.map(([k, l, i]) => `<a href="#/${k}" class="${route === k || (route === 'offer' && k === 'feed') || (route === 'owner-shop' && k === 'owner-shops') || (['owner-complaints', 'owner-ideas'].includes(route) && k === 'owner') ? 'on' : ''}" ${route === k ? 'aria-current="page"' : ''}>${i}${l}</a>`).join('') : '';
   if (route === '' && !st.introDone) {
     const w = $('.welcome.intro'), h = w?.querySelector('.w-hero');
     if (h) { const q = h.getBoundingClientRect(); w.style.setProperty('--drop', Math.max(0, (innerHeight - q.height) / 2 - q.top) + 'px'); }
@@ -754,6 +806,12 @@ const A = {
   oshop: async el => { await api.ownerSetShop(el.dataset.id, { [el.dataset.k]: el.dataset.v === '1' }); toast('Збережено.'); render(); },
   operiod: el => { st.oPeriod = el.dataset.v; render(); },
   repgo: () => repRun(),
+  idone: async el => { await api.ownerIdeaDone(el.dataset.id, el.dataset.v === '1'); render(); },
+  helpkind: el => { st.helpKind = el.dataset.v; render(); },
+  share: async () => {
+    const d = { title: 'Їжак', text: 'Їжак рятує їжу: набори продуктів зі знижкою в магазинах поруч.', url: 'https://yizhak.org.ua' };
+    try { if (navigator.share) return await navigator.share(d); await navigator.clipboard.writeText(d.url); toast('Посилання скопійовано: yizhak.org.ua'); } catch { /* скасовано */ }
+  },
   cdone: async el => { await api.ownerComplaintDone(el.dataset.id, el.dataset.v === '1'); render(); },
   forgotpw: () => { st.lm = 'forgot'; go('login'); },
   repmode: el => { st.repDemo = el.dataset.v === '1'; render(); },
@@ -835,6 +893,7 @@ const F = {
   review: async (d, f) => { await api.review(f.dataset.id, st.stars[f.dataset.id] || 0, d.text); toast('Дякуємо за відгук!'); render(); },
   forgot: async d => { st.sentTo = await api.resetPassword(d.email); st.recoveryFail = false; st.lm = 'rsent'; render(); },
   resetpw: async d => { await api.changePassword(d.password); st.recovery = false; toast('Пароль змінено. Ви увійшли.'); go(''); },
+  idea: async (d, f) => { await api.sendIdea({ kind: f.dataset.kind, text: d.text, contact: d.contact }); go('help-thanks'); },
   complain: async (d, f) => { await api.complain({ offer_id: f.dataset.offer, shop_id: f.dataset.shop, reason: d.reason, details: d.details }); go('complain-thanks'); },
   newpw: async d => { await api.changePassword(d.password); toast('Пароль змінено.'); render(); },
   ownerin: async d => {

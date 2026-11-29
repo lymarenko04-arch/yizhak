@@ -420,3 +420,19 @@ body.present main#screen { padding: 0; }
 .complain-link svg, .complain-btn svg { width: 20px; height: 20px; }
 .thanks { text-align: center; padding-top: 24px; }
 .thanks svg { margin: 0 auto 8px; display: block; }
+
+.more-box { position: relative; }
+.more-box > summary { cursor: pointer; display: flex; flex-direction: column; gap: 2px; list-style: none; padding-right: 28px; }
+.more-box > summary::-webkit-details-marker { display: none; }
+.more-box > summary::after { content: '\203A'; position: absolute; right: 18px; top: 14px; font-size: 24px; transition: transform .2s; }
+.more-box[open] > summary::after { transform: rotate(90deg); }
+.more-box[open] > summary { margin-bottom: 10px; }
+.social { display: flex; flex-wrap: wrap; gap: 8px; }
+.social .btn { flex: 1 1 40%; justify-content: center; }
+.help-card { display: flex; align-items: center; gap: 12px; color: inherit; text-decoration: none; border: 1.5px solid var(--green); }
+.help-card svg { width: 56px; height: 56px; flex: none; }
+.help-card > span { display: flex; flex-direction: column; gap: 2px; }
+.help-kinds { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 0 0 14px; }
+.help-kinds button { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 12px 8px; border-radius: 14px; border: 1.5px solid var(--line); background: var(--card); color: inherit; font: inherit; font-weight: 600; cursor: pointer; }
+.help-kinds button span { font-size: 26px; }
+.help-kinds button.on { border-color: var(--green); background: var(--green-soft); }

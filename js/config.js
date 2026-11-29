@@ -9,6 +9,13 @@ export const CONFIG = {
   OWNER_PIN_LOCAL: '4242',
   // Cloudflare Turnstile (невидима перевірка від ботів). Публічний ключ, секретний зберігається лише в Supabase.
   TURNSTILE_SITE_KEY: '0x4AAAAAAGYbKMMeD70cS_CB',
+  // «Де нас знайти»: показуємо лише заповнені. Посилання повні, з https://
+  CONTACTS: {
+    instagram: '', telegram: '', facebook: '', youtube: '', tiktok: '',
+    email: 'yizhak.ukraine@gmail.com',
+    phones: [], // наприклад: ['+380671234567']
+    donate: '', // посилання на банку Monobank, коли буде
+  },
   // Пілот: комісія вимкнена, доки не досягнуто мети.
   DEFAULT_SETTINGS: { goalType: 'kg', goalValue: 10000, rate: 15, commissionOn: false },
 };

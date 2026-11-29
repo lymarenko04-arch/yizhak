@@ -235,6 +235,12 @@ export const localApi = {
     db.complaints.push({ id: uid(), reporter_id: u.id, shop_id, offer_id, reason, details: String(details || '').trim().slice(0, 600) || null, status: 'new', created_at: now() });
     save(db);
   },
+  async sendIdea({ kind, text, contact }) {
+    const db = load(); const u = needMe(db); text = String(text || '').trim(); if (!text) fail('Напишіть кілька слів.');
+    db.ideas ||= []; db.ideas.push({ id: uid(), author_id: u.id, kind, text: text.slice(0, 1000), contact: String(contact || '').trim() || null, status: 'new', created_at: now() }); save(db);
+  },
+  async ownerIdeas() { const db = load(); return (db.ideas || []).map(c => ({ ...c, who: db.users.find(u => u.id === c.author_id) })).reverse(); },
+  async ownerIdeaDone(id, done) { const db = load(); const c = (db.ideas || []).find(x => x.id === id); if (c) c.status = done ? 'done' : 'new'; save(db); },
   async ownerComplaints() {
     const db = load();
     return (db.complaints || []).slice().reverse().map(c => {
