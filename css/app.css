@@ -436,3 +436,12 @@ body.present main#screen { padding: 0; }
 .help-kinds button { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 12px 8px; border-radius: 14px; border: 1.5px solid var(--line); background: var(--card); color: inherit; font: inherit; font-weight: 600; cursor: pointer; }
 .help-kinds button span { font-size: 26px; }
 .help-kinds button.on { border-color: var(--green); background: var(--green-soft); }
+
+.social { display: flex; flex-direction: column; gap: 8px; }
+.soc-row { display: flex; align-items: center; gap: 12px; padding: 10px 12px; margin-top: 8px; border: 1.5px solid var(--line); border-radius: 14px; color: inherit; text-decoration: none; background: var(--field); }
+.social .soc-row { margin-top: 0; }
+.soc-row svg { flex: none; }
+.soc-row > span:nth-child(2) { display: flex; flex-direction: column; flex: 1; min-width: 0; }
+.soc-nick { color: var(--green); font-weight: 600; text-decoration: underline; overflow-wrap: anywhere; }
+.soc-go { font-size: 24px; color: var(--muted); }
+.soc-row:active { transform: scale(.99); }

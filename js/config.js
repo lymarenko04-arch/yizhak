@@ -11,7 +11,8 @@ export const CONFIG = {
   TURNSTILE_SITE_KEY: '0x4AAAAAAGYbKMMeD70cS_CB',
   // «Де нас знайти»: показуємо лише заповнені. Посилання повні, з https://
   CONTACTS: {
-    instagram: '', telegram: '', facebook: '', youtube: '', tiktok: '',
+    instagram: 'https://www.instagram.com/yizhak.ukraine', youtube: 'https://www.youtube.com/@yizhak.Ukraine', tiktok: 'https://www.tiktok.com/@yizhak.ukraine',
+    telegram: '', facebook: '',
     email: 'yizhak.ukraine@gmail.com',
     phones: [], // наприклад: ['+380671234567']
     donate: '', // посилання на банку Monobank, коли буде

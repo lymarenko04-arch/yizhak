@@ -141,14 +141,25 @@ V.complain = async id => {
   <p class="meta" style="margin-top:12px">Якщо хтось отруївся, спершу телефонуйте 103.</p>`;
 };
 // ----- де нас знайти -----
-const SOCIAL = [['instagram', 'Instagram'], ['telegram', 'Telegram'], ['facebook', 'Facebook'], ['youtube', 'YouTube'], ['tiktok', 'TikTok']];
+const SOC_IC = {
+  instagram: ['#E1306C', '<rect x="6" y="6" width="12" height="12" rx="3.5" fill="none" stroke="#fff" stroke-width="1.8"/><circle cx="12" cy="12" r="2.9" fill="none" stroke="#fff" stroke-width="1.8"/><circle cx="15.6" cy="8.4" r="1" fill="#fff"/>'],
+  youtube: ['#FF0000', '<rect x="5" y="7.5" width="14" height="9" rx="2.5" fill="#fff"/><path d="M10.8 9.8v4.4l3.8-2.2z" fill="#FF0000"/>'],
+  tiktok: ['#111111', '<path d="M13.2 5.5h2.2c.2 1.7 1.3 2.8 3 3v2.2c-1.1 0-2.1-.3-3-.9v4.6a3.9 3.9 0 1 1-3.9-3.9h.4v2.3a1.7 1.7 0 1 0 1.3 1.6z" fill="#fff"/>'],
+  telegram: ['#229ED9', '<path d="M5.5 11.6l11.6-4.5c.6-.2 1.1.1.9.9l-2 9.4c-.1.7-.6.8-1.2.5l-3-2.2-1.5 1.4c-.2.2-.3.3-.6.3l.2-3.1 5.6-5.1c.2-.2 0-.3-.3-.1l-7 4.4-3-.9c-.6-.2-.6-.6.3-1z" fill="#fff"/>'],
+  facebook: ['#1877F2', '<path d="M13.3 19v-6h2l.3-2.4h-2.3V9.2c0-.7.2-1.1 1.2-1.1h1.2V6c-.2 0-1-.1-1.8-.1-1.8 0-3 1.1-3 3.1v1.6H9V13h2V19z" fill="#fff"/>'],
+};
+const socIc = k => `<svg viewBox="0 0 24 24" width="40" height="40" aria-hidden="true"><rect width="24" height="24" rx="7" fill="${SOC_IC[k][0]}"/>${SOC_IC[k][1]}</svg>`;
+// Нік з посилання: instagram.com/yizhak.ukraine → @yizhak.ukraine
+const socNick = u => { try { const p = new URL(u).pathname.split('/').filter(Boolean).pop() || ''; return p.startsWith('@') ? p : '@' + p; } catch { return u; } };
+const SOCIAL = [['instagram', 'Instagram'], ['telegram', 'Telegram'], ['tiktok', 'TikTok'], ['youtube', 'YouTube'], ['facebook', 'Facebook']];
 function contactsBox(open) {
   const c = CONFIG.CONTACTS || {};
-  const links = SOCIAL.filter(([k]) => c[k]).map(([k, n]) => `<a class="btn ghost" href="${esc(c[k])}" target="_blank" rel="noopener">${n}</a>`).join('');
+  const links = SOCIAL.filter(([k]) => c[k]).map(([k, n]) => `<a class="soc-row" href="${esc(c[k])}" target="_blank" rel="noopener">${socIc(k)}<span><b>${n}</b><span class="soc-nick">${esc(socNick(c[k]))}</span></span><span class="soc-go" aria-hidden="true">›</span></a>`).join('');
   const phones = (c.phones || []).map(p => `<a href="tel:${esc(p)}">${esc(p)}</a>`).join('<br>');
   return `<details class="card more-box" ${open ? 'open' : ''}><summary><b>Де нас знайти?</b><span class="meta">соцмережі, пошта, телефон</span></summary>
   ${links ? `<div class="social">${links}</div>` : ''}
-  <p style="margin:10px 0 0">Пошта: <a href="mailto:${esc(c.email)}">${esc(c.email)}</a>${phones ? `<br>Телефон: ${phones}` : ''}</p></details>`;
+  <a class="soc-row" href="mailto:${esc(c.email)}"><svg viewBox="0 0 24 24" width="40" height="40" aria-hidden="true"><rect width="24" height="24" rx="7" fill="#2F6B3F"/><rect x="5.5" y="7.5" width="13" height="9" rx="1.5" fill="none" stroke="#fff" stroke-width="1.6"/><path d="m6 8.5 6 4.5 6-4.5" fill="none" stroke="#fff" stroke-width="1.6"/></svg><span><b>Пошта</b><span class="soc-nick">${esc(c.email)}</span></span><span class="soc-go" aria-hidden="true">›</span></a>
+  ${phones ? `<p style="margin:10px 0 0">Телефон: ${phones}</p>` : ''}</details>`;
 }
 // ----- допоможіть Їжаку -----
 const HELP = {
