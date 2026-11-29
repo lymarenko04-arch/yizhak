@@ -209,10 +209,12 @@ const fsNow = () => localStorage.getItem('yizhak.fs') || '';
 // Коротко: хто що може і як забрати набір. Кнопка запускає живий показ.
 function howTo(role) {
   if (role !== 'shop' && role !== 'buyer') return '';
+  // Сховали — лишаємо лише тонке посилання, щоб повернути.
+  if (localStorage.getItem('yizhak.howtoHidden')) return `<button class="link-btn howto-show" data-act="howto" data-v="">Як це працює?</button>`;
   const steps = role === 'shop'
     ? ['<b>Новий набір</b>: увечері сфотографуйте залишки, оберіть ціну й час.', '<b>Покупець бронює</b> і отримує код із 4 цифр.', '<b>Видача</b>: введіть код, візьміть оплату на касі, натисніть «Видати».']
     : ['У вкладці <b>«Набори»</b> оберіть набір їжі поруч.', 'Натисніть <b>«Забронювати»</b>, і отримаєте код із 4 цифр.', 'Прийдіть у магазин у вказаний час, <b>покажіть код</b>, оплатіть на касі й заберіть.'];
-  return `<div class="card howto"><h3 style="margin:0 0 8px">Як це працює</h3>
+  return `<div class="card howto"><div class="row" style="margin:0 0 8px"><h3 style="margin:0">Як це працює</h3><button class="btn small ghost" data-act="howto" data-v="1">Сховати</button></div>
   <ol>${steps.map(t => `<li>${t}</li>`).join('')}</ol>
   ${role === 'shop' ? '' : '<p class="meta" style="margin:0 0 12px"><b>Безкоштовні набори</b> для пенсіонерів, людей з інвалідністю, переселенців (ВПО), сиріт і багатодітних. Свою категорію можна вказати в «Особисті дані» → «Змінити статус або пільгу». Посвідчення візьміть у магазин.</p>'}
   <button class="btn wide" data-act="tour">Показати, куди натискати</button></div>`;
@@ -816,6 +818,7 @@ const A = {
   operiod: el => { st.oPeriod = el.dataset.v; render(); },
   repgo: () => repRun(),
   idone: async el => { await api.ownerIdeaDone(el.dataset.id, el.dataset.v === '1'); render(); },
+  howto: el => { if (el.dataset.v) localStorage.setItem('yizhak.howtoHidden', '1'); else localStorage.removeItem('yizhak.howtoHidden'); render(); },
   helpkind: el => { st.helpKind = el.dataset.v; render(); },
   share: async () => {
     const d = { title: 'Їжак', text: 'Їжак рятує їжу: набори продуктів зі знижкою в магазинах поруч.', url: 'https://yizhak.org.ua' };
