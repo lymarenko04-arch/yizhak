@@ -2,7 +2,7 @@ import { CONFIG, CITIES, findCities, canonCity } from './config.js';
 import { api } from './store.js';
 import { cityCenter } from './local.js';
 import { startTour, BUYER_TOUR, SHOP_TOUR } from './tour.js';
-import { esc, num, money, kg, toast, ic, pic, catLook, CATS, GROUPS, GROUP_DOCS, SHOP_TYPES, LOGO, FACE, when, mapsUrl, thumb, resizeImage, EXPIRY_DAYS, expiryRule, GMAPS_RE, VERIFY_KG, TERMS_HTML, BUYER_RULES_HTML } from './ui.js';
+import { esc, num, money, kg, toast, ic, pic, catLook, CATS, GROUPS, GROUP_DOCS, SHOP_TYPES, LOGO, FACE, when, mapsUrl, thumb, resizeImage, EXPIRY_DAYS, expiryRule, GMAPS_RE, VERIFY_KG, TERMS_HTML, BUYER_RULES_HTML, PRIVACY_HTML } from './ui.js';
 
 const $ = s => document.querySelector(s);
 const st = { user: null, shop: null, cat: 'all', view: 'list', ownerOk: false, introDone: false, role: 'buyer', nf: null, found: null, stars: {} };
@@ -65,6 +65,8 @@ const termsSeen = new IntersectionObserver(es => es.forEach(e => {
   const need = root.querySelector('.terms-need'); if (need) need.textContent = 'Дякуємо, що прочитали.';
   termsSeen.unobserve(e.target);
 }));
+V.privacy = () => `${back('', 'Назад')}<h2>Політика конфіденційності</h2><div class="card terms">${PRIVACY_HTML}</div>`;
+const privacyNote = () => `<p class="meta consent">Продовжуючи, ви погоджуєтесь з <a href="#/privacy">Політикою конфіденційності</a>.</p>`;
 V.terms = () => `${back('', 'Назад')}<h2>Правила Їжака</h2><div class="card"><h3 style="margin:0 0 8px">Для покупців</h3>${BUYER_RULES_HTML}</div><div class="card terms"><h3 style="margin:0 0 8px">Умови для закладів</h3>${TERMS_HTML}</div>`;
 
 const pwField = (id, auto) => `<div class="field"><label for="${id}">Пароль</label><input id="${id}" name="password" type="password" autocomplete="${auto}" minlength="6" required>
@@ -103,7 +105,7 @@ V.login = () => {
   <div class="field"><label for="u-mail">Пошта</label><input id="u-mail" name="email" type="email" autocomplete="email" inputmode="email" placeholder="olena@gmail.com" required></div>
   ${pwField('u-pw', 'new-password')}<p class="hint" style="margin:-6px 0 12px">Щонайменше 6 символів. Запишіть його, щоб не забути.</p>
   <div class="field"><label for="u-phone">Телефон (необов’язково)</label><input id="u-phone" name="phone" type="tel" autocomplete="tel" placeholder="067 123 45 67" inputmode="tel"></div>
-  <button class="btn wide">Зареєструватися</button></form>
+  <button class="btn wide">Зареєструватися</button>${privacyNote()}</form>
   ${lmLink('in', 'Я вже маю акаунт — увійти')}${lmLink('', 'Без пошти, лише за телефоном')}`;
   if (st.role === 'shop') return `${head}
   <h2>Реєстрація підприємства</h2>
@@ -111,7 +113,7 @@ V.login = () => {
   ${testNote()}
   <form data-form="shopjoin" novalidate>${shopFields({}, true)}
   ${termsCheck()}
-  <button class="btn wide">Зареєструвати заклад</button></form>
+  <button class="btn wide">Зареєструвати заклад</button>${privacyNote()}</form>
   ${emailOn() ? lmLink('in', 'Вже маєте акаунт із поштою? Увійти') : ''}`;
   return `${head}
   <h2>Вхід для покупця</h2>
@@ -121,7 +123,7 @@ V.login = () => {
   <div class="field"><label for="l-name">Ім’я</label><input id="l-name" name="name" type="text" autocomplete="name" required></div>
   <div class="field"><label for="l-phone">Телефон</label><input id="l-phone" name="phone" type="tel" autocomplete="tel" placeholder="067 123 45 67" inputmode="tel" required>
   <span class="hint">${api.mode === 'local' ? 'Якщо ви вже входили з цим номером, відкриємо ваш акаунт.' : 'Акаунт прив’язується до цього телефона. Щоб входити з різних телефонів, зареєструйтеся з поштою.'}</span></div>
-  <button class="btn wide">Продовжити</button></form>
+  <button class="btn wide">Продовжити</button>${privacyNote()}</form>
   <details class="card fresh-card" style="margin-top:14px"><summary><b>Свіжість гарантуємо правилами</b> <span class="meta">· які терміни допускає Їжак</span></summary><div style="margin-top:10px">${BUYER_RULES_HTML}</div></details>
   ${emailOn() ? `<div class="or">або</div>${lmLink('up', 'Зареєструватися з поштою і паролем')}${lmLink('in', 'Я вже маю акаунт із поштою — увійти')}` : ''}`;
 };
@@ -193,6 +195,7 @@ V.profile = async () => {
     : `<div class="card" style="margin-top:16px"><h3 style="margin:0 0 6px">Пошта і пароль</h3><p class="meta" style="margin:0 0 10px">Додайте, щоб не загубити акаунт і входити з іншого телефона. Необов’язково.</p>
     <form data-form="addemail" novalidate><div class="field"><label for="a-mail">Пошта</label><input id="a-mail" name="email" type="email" autocomplete="email" inputmode="email" placeholder="olena@gmail.com"></div>
     ${pwField('a-pw', 'new-password')}<button class="btn alt wide">Зберегти пошту і пароль</button></form></div>`) : ''}
+  <p class="meta" style="text-align:center;margin:16px 0 0"><a href="#/terms">Правила Їжака</a> · <a href="#/privacy">Політика конфіденційності</a></p>
   <div class="stack" style="margin-top:16px"><button class="btn ghost wide" data-act="logout" data-mail="${mail ? 1 : ''}">Вийти</button>
   ${api.mode === 'local' ? `<button class="btn alt wide" data-act="seed">Додати демо-магазини і набори (${esc(u.city || 'Київ')})</button>
   <button class="btn danger wide" data-act="reset">Очистити всі тестові дані</button>` : ''}</div>`;
@@ -632,8 +635,8 @@ let leafletP = null;
 function loadLeaflet() {
   if (window.L) return Promise.resolve();
   return leafletP ||= new Promise((res, rej) => {
-    const css = document.createElement('link'); css.rel = 'stylesheet'; css.href = 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.css'; document.head.appendChild(css);
-    const js = document.createElement('script'); js.src = 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.js'; js.onload = res; js.onerror = () => rej(new Error('map')); document.head.appendChild(js);
+    const css = document.createElement('link'); css.rel = 'stylesheet'; css.href = 'vendor/leaflet/leaflet.css'; document.head.appendChild(css);
+    const js = document.createElement('script'); js.src = 'vendor/leaflet/leaflet.js'; js.onload = res; js.onerror = () => rej(new Error('map')); document.head.appendChild(js);
   });
 }
 let placePt = null;
@@ -673,7 +676,7 @@ const NAV = {
   shop: [['shop', 'Зведення', ic.chart], ['shop-new', 'Новий набір', ic.add], ['shop-check', 'Видача', ic.box], ['profile', 'Профіль', ic.me]],
   owner: [['owner', 'Облік', ic.chart], ['owner-shops', 'Магазини', ic.box], ['owner-goal', 'Мета', ic.flag], ['profile', 'Профіль', ic.me]],
 };
-const ROLE_ROUTES = { buyer: ['feed', 'offer', 'my', 'onboard', 'profile', 'terms', 'complain'], shop: ['shop', 'shop-new', 'shop-check', 'shop-setup', 'shop-place', 'profile', 'terms'], owner: ['profile', 'terms'], registrar: ['profile', 'terms'] };
+const ROLE_ROUTES = { buyer: ['feed', 'offer', 'my', 'onboard', 'profile', 'terms', 'privacy', 'complain'], shop: ['shop', 'shop-new', 'shop-check', 'shop-setup', 'shop-place', 'profile', 'terms', 'privacy'], owner: ['profile', 'terms', 'privacy'], registrar: ['profile', 'terms', 'privacy'] };
 
 async function resolve(route) {
   if (route.includes('=')) route = ''; // посилання з листа (#access_token=…, #error=…) ведуть на головну
@@ -687,7 +690,7 @@ async function resolve(route) {
   if (route === 'login' && ['forgot', 'rsent'].includes(st.lm)) return 'login';
   if (api.mode === 'server') st.ownerOk = u?.role === 'owner' && (!route.startsWith('owner') || (await api.ownerState()).ok);
   if (route.startsWith('owner')) return st.ownerOk ? (route === 'owner-lock' ? 'owner' : route) : 'owner-lock';
-  if (!u) return ['login', 'terms'].includes(route) ? route : '';
+  if (!u) return ['login', 'terms', 'privacy'].includes(route) ? route : '';
   if (u.role === 'buyer' && !u.city) return 'onboard';
   if (u.role === 'shop' && !(await api.myShop())) return 'shop-setup';
   const home = u.role === 'shop' ? 'shop' : u.role === 'owner' ? 'owner' : 'feed';
