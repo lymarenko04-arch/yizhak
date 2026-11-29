@@ -135,6 +135,8 @@ export const localApi = {
     db.session = u.id; save(db); return u;
   },
   async setPhonePassword() {},
+  async pendingShop() { return null; },
+  async clearPendingShop() {},
   async authInfo() { return { email: null, phoneLogin: true, hasPassword: true }; },
   async signUpEmail() { fail('Вхід з поштою працює лише з сервером.'); },
   async signInEmail() { fail('Вхід з поштою працює лише з сервером.'); },

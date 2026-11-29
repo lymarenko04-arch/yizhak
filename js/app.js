@@ -40,7 +40,7 @@ const addrHint = `<span class="hint">Вулиця й номер будинку. 
 const shopFields = (s = {}, withContact = false) => `
   <div class="field"><label for="s-name">Назва закладу</label><input id="s-name" name="name" type="text" value="${esc(s.name || '')}" placeholder="Пекарня «Колосок»" autocomplete="organization" required></div>
   <div class="field"><label for="s-phone">Телефон</label><input id="s-phone" name="phone" type="tel" value="${esc(s.phone || '')}" placeholder="067 123 45 67" autocomplete="tel" inputmode="tel" required>
-  ${withContact ? `<span class="hint">${api.mode === 'local' ? 'Якщо ви вже входили з цим номером, відкриємо ваш акаунт.' : 'Акаунт прив’язується до цього телефона. Пошта й SMS не потрібні.'}</span>` : ''}</div>
+  ${withContact ? `<span class="hint">Цей номер побачать покупці.</span>` : ''}</div>
   ${cityField('s-city', 'Місто', s.city || st.user?.city || '')}
   <div class="field"><label for="s-addr">Адреса</label><input id="s-addr" name="address" type="text" value="${esc(s.address || '')}" placeholder="вул. Соборна, 12" required>${addrHint}</div>
   <div class="field"><label for="s-type">Тип</label><select id="s-type" name="type">${SHOP_TYPES.map(t => `<option ${t === s.type ? 'selected' : ''}>${t}</option>`).join('')}</select></div>
@@ -103,7 +103,9 @@ V.login = () => {
   <p class="sub">Одна форма, і ваш заклад з’явиться на мапі Їжака.</p>
   ${testNote()}
   <form data-form="shopjoin" novalidate>${shopFields({}, true)}
-  ${st.user ? '' : `${pwField('s-pw', 'new-password').replace('minlength="6"', 'minlength="8" maxlength="72"')}<p class="hint" style="margin:-6px 0 12px">Входитимете за телефоном закладу і цим паролем. Щонайменше 8 символів.</p>`}
+  ${st.user ? '' : `<h3 style="margin:18px 0 8px">Вхід у кабінет закладу</h3>
+  <div class="field"><label for="s-login">Телефон або пошта для входу</label><input id="s-login" name="login" type="text" autocomplete="username" placeholder="067 123 45 67 або shop@gmail.com" aria-describedby="s-login-h"><span class="hint" id="s-login-h">Можна залишити порожнім: тоді входите за телефоном закладу.</span></div>
+  ${pwField('s-pw', 'new-password').replace('minlength="6"', 'minlength="8" maxlength="72"')}<p class="hint" style="margin:-6px 0 12px">Щонайменше 8 символів. Запишіть, щоб не забути.</p>`}
   ${termsCheck()}
   <button class="btn wide">Зареєструвати заклад</button>${privacyNote()}</form>
   ${lmLink('in', 'Вже маєте акаунт? Увійти')}`;
@@ -275,6 +277,7 @@ V['shop-setup'] = async () => {
 };
 
 V['shop-place'] = async (first) => {
+  if (st.placeFirst) { first = '1'; st.placeFirst = false; }
   const s = await api.myShop();
   return `${first ? '' : back('shop')}<h2>${first ? 'Заклад зареєстровано!' : 'Точка на мапі'}</h2>
   <p class="sub">${esc(s.address)}, ${esc(s.city)}</p>
@@ -686,7 +689,11 @@ async function resolve(route) {
   if (route.startsWith('owner')) return st.ownerOk ? (route === 'owner-lock' ? 'owner' : route) : 'owner-lock';
   if (!u) return ['login', 'terms', 'privacy'].includes(route) ? route : '';
   if (u.role === 'buyer' && !u.city) return 'onboard';
-  if (u.role === 'shop' && !(await api.myShop())) return 'shop-setup';
+  if (u.role === 'shop' && !(await api.myShop())) {
+    const p = await api.pendingShop();
+    if (p) { try { await api.saveShop(p); await api.clearPendingShop(); st.placeFirst = true; return 'shop-place'; } catch { /* покажемо форму */ } }
+    return 'shop-setup';
+  }
   const home = u.role === 'shop' ? 'shop' : u.role === 'owner' ? 'owner' : 'feed';
   if (route === '' || route === 'login' || (route === 'onboard' && u.city)) return home;
   return ROLE_ROUTES[u.role].includes(route) ? route : V[route] ? home : 'notfound';
@@ -797,7 +804,12 @@ const F = {
     if (!d.terms) throw new Error('Щоб зареєструвати заклад, погодьтеся з умовами для закладів.');
     if (!String(d.gmaps_url || '').trim() && GMAPS_RE.test(String(d.address || '').trim())) d.gmaps_url = d.address.trim();
     let u = st.user || await api.me();
-    if (!u) u = await api.register({ name: (d.contact || '').trim() || d.name, login: d.phone, password: d.password, role: 'shop' });
+    if (!u) {
+      const shop = { name: d.name, type: d.type, city: d.city, address: d.address, phone: d.phone, gmaps_url: d.gmaps_url || '', halal: !!d.halal };
+      u = await api.register({ name: (d.contact || '').trim() || d.name, login: String(d.login || '').trim() || d.phone, password: d.password, role: 'shop', phone: d.phone, shop });
+      // З поштою: заклад збережеться сам, щойно людина підтвердить пошту й увійде.
+      if (u?.needConfirm) { st.lm = 'sent'; st.sentTo = u.email; return render(); }
+    }
     if (u.role !== 'shop') throw new Error('На цьому пристрої вже є інший акаунт Їжака. Зареєструйте заклад з телефона закладу.');
     await api.saveShop({ ...d, halal: !!d.halal });
     go('shop-place/1');

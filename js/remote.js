@@ -125,7 +125,7 @@ export const remoteApi = {
   },
 
   // Пошта й пароль: щоб увійти в той самий акаунт з іншого телефона. Паролі зберігає Supabase (лише хеш).
-  async signUpEmail({ name, email, password, phone, role }) {
+  async signUpEmail({ name, email, password, phone, role, shop }) {
     name = String(name || '').trim(); email = String(email || '').trim().toLowerCase();
     if (!name) fail('Вкажіть ім’я.');
     if (!EMAIL.test(email)) fail('Перевірте пошту. Наприклад: olena@gmail.com');
@@ -134,19 +134,19 @@ export const remoteApi = {
     if (String(phone || '').trim()) { p = normPhone(phone); if (!p) fail('Перевірте номер телефону. Наприклад: 067 123 45 67'); }
     if (await uidNow()) await sb.auth.signOut();
     const captchaToken = await captcha();
-    const r = authOk(await sb.auth.signUp({ email, password, options: { captchaToken, data: { name, phone: p, role: role === 'shop' ? 'shop' : 'buyer' }, emailRedirectTo: location.origin + location.pathname } }));
+    const r = authOk(await sb.auth.signUp({ email, password, options: { captchaToken, data: { name, phone: p, role: role === 'shop' ? 'shop' : 'buyer', ...(shop ? { shop } : {}) }, emailRedirectTo: location.origin + location.pathname } }));
     if (!r.session) return { needConfirm: true, email };
     return this.me();
   },
 
   // Один екран: ім'я → телефон або пошта → пароль.
-  async register({ name, login, password, role }) {
+  async register({ name, login, password, role, phone, shop }) {
     name = String(name || '').trim(); login = String(login || '').trim(); password = String(password || '');
     if (!name) fail('Вкажіть ім’я.');
     if (!login) fail('Вкажіть телефон або пошту.');
     if (password.length < 8) fail('Пароль має бути щонайменше з 8 символів.');
     if (password.length > 72) fail('Пароль задовгий: максимум 72 символи.');
-    if (login.includes('@')) return this.signUpEmail({ name, email: login, password, role });
+    if (login.includes('@')) return this.signUpEmail({ name, email: login, password, role, phone, shop });
     const p = normPhone(login); if (!p) fail('Перевірте номер телефону. Наприклад: 067 123 45 67. Або вкажіть пошту.');
     if (await uidNow()) await sb.auth.signOut();
     await phoneAuth({ action: 'signup', name, phone: p, password, role: role === 'shop' ? 'shop' : 'buyer' });
@@ -253,6 +253,9 @@ export const remoteApi = {
     authOk(await sb.auth.updateUser({ password: pw }));
   },
 
+  // Заклад, який чекає підтвердження пошти (зберігся в метаданих під час реєстрації).
+  async pendingShop() { return (await sb.auth.getUser()).data.user?.user_metadata?.shop || null; },
+  async clearPendingShop() { await sb.auth.updateUser({ data: { shop: null } }); },
   async myEmail() { return (await this.authInfo()).email; },
 
   // Пілот: вхід без пошти й SMS. Сесія живе в цьому браузері, ім'я і телефон зберігаються в профілі.
