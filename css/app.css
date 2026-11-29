@@ -380,4 +380,22 @@ body.present #screen { padding: 0; max-width: none; }
 .report .rep-ctl .seg button { color: #fff; }
 .report .rep-ctl .seg button.on { background: #fff; color: #12391f; }
 .report .rep-ctl .link-btn { color: #fff; opacity: .8; text-align: center; }
-@media (min-width: 900px) { .report { padding: 48px 64px; } .report .rep-grid { grid-template-columns: repeat(5, 1fr); } .report .rep-grid div:last-child { grid-column: auto; } }
+body.present #app { max-width: none; background: #12391f; }
+body.present main#screen { padding: 0; }
+/* ноутбук / MacBook: усе вміщується на одному екрані без прокрутки */
+@media (min-width: 900px) {
+  .report { height: 100vh; height: 100dvh; min-height: 0; overflow: hidden; padding: 4.5vh 6vw; gap: 2.4vh; }
+  .report .rep-logo svg { width: 7vh; height: 7vh; }
+  .report .rep-head b { font-size: 3.6vh; }
+  .report .rep-head span, .report .rep-day { font-size: 2.2vh; }
+  .report .rep-hero b { font-size: min(24vh, 13vw); }
+  .report .rep-hero span { font-size: 2.6vh; }
+  .report .rep-grid { grid-template-columns: repeat(5, 1fr); gap: 1.6vw; }
+  .report .rep-grid div, .report .rep-grid div:last-child:nth-child(odd) { grid-column: auto; padding: 2.2vh 1.4vw; }
+  .report .rep-grid b { font-size: min(7.5vh, 3.6vw); }
+  .report .rep-grid span { font-size: min(2.1vh, 1.15vw); }
+  .report .rep-ctl { display: flex; align-items: center; gap: 16px; }
+  .report .rep-ctl .btn { width: auto; padding-left: 36px; padding-right: 36px; }
+  .report .rep-ctl .seg { width: 380px; } .report .rep-ctl .seg button { white-space: nowrap; }
+  .report .rep-ctl .link-btn { margin-left: auto; }
+}
