@@ -156,7 +156,7 @@ function contactsBox(open) {
   const c = CONFIG.CONTACTS || {};
   const links = SOCIAL.filter(([k]) => c[k]).map(([k, n]) => `<a class="soc-row" href="${esc(c[k])}" target="_blank" rel="noopener">${socIc(k)}<span><b>${n}</b><span class="soc-nick">${esc(socNick(c[k]))}</span></span><span class="soc-go" aria-hidden="true">›</span></a>`).join('');
   const phones = (c.phones || []).map(p => `<a href="tel:${esc(p)}">${esc(p)}</a>`).join('<br>');
-  return `<details class="card more-box" ${open ? 'open' : ''}><summary><b>Де нас знайти?</b><span class="meta">соцмережі, пошта, телефон</span></summary>
+  return `<details class="card more-box" ${open ? 'open' : ''}><summary><b>Де нас знайти?</b></summary>
   ${links ? `<div class="social">${links}</div>` : ''}
   <a class="soc-row" href="mailto:${esc(c.email)}"><svg viewBox="0 0 24 24" width="40" height="40" aria-hidden="true"><rect width="24" height="24" rx="7" fill="#2F6B3F"/><rect x="5.5" y="7.5" width="13" height="9" rx="1.5" fill="none" stroke="#fff" stroke-width="1.6"/><path d="m6 8.5 6 4.5 6-4.5" fill="none" stroke="#fff" stroke-width="1.6"/></svg><span><b>Пошта</b><span class="soc-nick">${esc(c.email)}</span></span><span class="soc-go" aria-hidden="true">›</span></a>
   ${phones ? `<p style="margin:10px 0 0">Телефон: ${phones}</p>` : ''}</details>`;
