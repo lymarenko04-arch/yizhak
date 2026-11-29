@@ -7,6 +7,8 @@ export const CONFIG = {
   SUPABASE_ANON_KEY: 'sb_publishable_ffvzcoM0jKPZ9PuXsrbVJw_bvTSW_Pm',
   // Лише для тестового режиму. На сервері доступ власника перевіряється роллю 'owner' у базі.
   OWNER_PIN_LOCAL: '4242',
+  // Cloudflare Turnstile (невидима перевірка від ботів). Публічний ключ, секретний зберігається лише в Supabase.
+  TURNSTILE_SITE_KEY: '0x4AAAAAAGYbKMMeD70cS_CB',
   // Пілот: комісія вимкнена, доки не досягнуто мети.
   DEFAULT_SETTINGS: { goalType: 'kg', goalValue: 10000, rate: 15, commissionOn: false },
 };

@@ -9,6 +9,36 @@ const sb = createClient(CONFIG.SUPABASE_URL, CONFIG.SUPABASE_ANON_KEY, {
   auth: { persistSession: true, autoRefreshToken: true, storageKey: 'yizhak.auth' },
 });
 const fail = m => { throw new Error(m); };
+
+// ----- невидима перевірка від ботів (Cloudflare Turnstile) -----
+// Кожен вхід, реєстрація і лист «Забули пароль?» отримують свіжий одноразовий токен. Людина нічого не бачить.
+let tsLoad = null;
+function loadTurnstile() {
+  if (window.turnstile) return Promise.resolve();
+  return tsLoad ||= new Promise((res, rej) => {
+    const s = document.createElement('script');
+    s.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
+    s.async = true; s.onload = () => res(); s.onerror = () => { tsLoad = null; rej(new Error('ts')); };
+    document.head.appendChild(s);
+  });
+}
+async function captcha() {
+  if (!CONFIG.TURNSTILE_SITE_KEY) return undefined;
+  try { await loadTurnstile(); } catch { fail('Не вдалося завантажити перевірку безпеки. Перевірте інтернет і спробуйте ще раз.'); }
+  const box = document.createElement('div');
+  box.style.cssText = 'position:fixed;left:-9999px;top:0;width:1px;height:1px;overflow:hidden';
+  document.body.appendChild(box);
+  try {
+    return await new Promise((res, rej) => {
+      const t = setTimeout(() => rej(new Error('Перевірка безпеки триває задовго. Оновіть сторінку і спробуйте ще раз.')), 25000);
+      window.turnstile.render(box, {
+        sitekey: CONFIG.TURNSTILE_SITE_KEY, language: 'uk', retry: 'auto',
+        callback: tok => { clearTimeout(t); res(tok); },
+        'error-callback': () => { clearTimeout(t); rej(new Error('Перевірка безпеки не пройшла. Оновіть сторінку і спробуйте ще раз.')); },
+      });
+    });
+  } finally { setTimeout(() => box.remove(), 0); }
+}
 // Помилки бази (raise exception) вже українською; технічні замінюємо на зрозумілі.
 function ok({ data, error }) {
   if (error) {
@@ -17,6 +47,7 @@ function ok({ data, error }) {
     if (/anonymous/i.test(m)) fail('Вхід вимкнено на сервері. Власнику: увімкніть Anonymous sign-ins у Supabase.');
     if (/row-level security|permission denied/i.test(m)) fail('Немає доступу до цієї дії.');
     if (/rate limit/i.test(m)) fail('Забагато спроб. Спробуйте за кілька хвилин.');
+    if (/captcha/i.test(m)) fail('Перевірка безпеки не пройшла. Оновіть сторінку і спробуйте ще раз.');
     if (/surprise_cheap/.test(m)) fail('Сюрприз-бокс має бути щонайменше вдвічі дешевшим за цінність продуктів.');
     if (/expiry_rule/.test(m)) fail('Термін придатності закороткий для цього набору. Молочне й м’ясо: щонайменше 2 дні після дня видачі, мікс: 1 день, інше: не раніше дня видачі.');
     if (/gmaps_url_ok/.test(m)) fail('Посилання має бути з Google Maps.');
@@ -32,6 +63,7 @@ function authOk(res) {
   const m = res.error?.message || '';
   if (/already registered|already been registered|already exists/i.test(m)) fail('Ця пошта вже зареєстрована. Натисніть «Я вже маю акаунт».');
   if (/invalid login credentials/i.test(m)) fail('Неправильна пошта або пароль.');
+  if (/captcha/i.test(m)) fail('Перевірка безпеки не пройшла. Оновіть сторінку і спробуйте ще раз.');
   if (/email not confirmed/i.test(m)) fail('Пошту ще не підтверджено. Відкрийте лист від Їжака й натисніть посилання.');
   if (/signups? (are )?(not allowed|disabled)/i.test(m)) fail('Реєстрацію з поштою вимкнено на сервері.');
   if (/password/i.test(m) && /least|short|weak/i.test(m)) fail('Пароль закороткий або надто простий. Додайте цифри.');
@@ -83,7 +115,8 @@ export const remoteApi = {
     let p = null;
     if (String(phone || '').trim()) { p = normPhone(phone); if (!p) fail('Перевірте номер телефону. Наприклад: 067 123 45 67'); }
     if (await uidNow()) await sb.auth.signOut();
-    const r = authOk(await sb.auth.signUp({ email, password, options: { data: { name, phone: p, role: role === 'shop' ? 'shop' : 'buyer' }, emailRedirectTo: location.origin + location.pathname } }));
+    const captchaToken = await captcha();
+    const r = authOk(await sb.auth.signUp({ email, password, options: { captchaToken, data: { name, phone: p, role: role === 'shop' ? 'shop' : 'buyer' }, emailRedirectTo: location.origin + location.pathname } }));
     if (!r.session) return { needConfirm: true, email };
     return this.me();
   },
@@ -93,7 +126,7 @@ export const remoteApi = {
     if (!EMAIL.test(email)) fail('Перевірте пошту. Наприклад: olena@gmail.com');
     if (!password) fail('Введіть пароль.');
     // Поточну сесію не чіпаємо, доки пароль не підійде: невдала спроба нічого не ламає.
-    authOk(await sb.auth.signInWithPassword({ email, password }));
+    authOk(await sb.auth.signInWithPassword({ email, password, options: { captchaToken: await captcha() } }));
     shopCache = null;
     return (await this.me()) || fail('Акаунт знайдено, але профіль не заповнено. Зареєструйтеся ще раз.');
   },
@@ -144,7 +177,7 @@ export const remoteApi = {
   async resetPassword(email) {
     email = String(email || '').trim().toLowerCase();
     if (!EMAIL.test(email)) fail('Перевірте пошту. Наприклад: olena@gmail.com');
-    authOk(await sb.auth.resetPasswordForEmail(email, { redirectTo: location.origin + location.pathname + '?recovery=1' }));
+    authOk(await sb.auth.resetPasswordForEmail(email, { captchaToken: await captcha(), redirectTo: location.origin + location.pathname + '?recovery=1' }));
     return email;
   },
 
@@ -173,7 +206,7 @@ export const remoteApi = {
     if (!String(name || '').trim()) fail('Вкажіть ім’я.');
     if (!p) fail('Перевірте номер телефону. Наприклад: 067 123 45 67');
     let id = await uidNow();
-    if (!id) id = ok(await sb.auth.signInAnonymously()).user.id;
+    if (!id) id = ok(await sb.auth.signInAnonymously({ options: { captchaToken: await captcha() } })).user.id;
     const existing = ok(await sb.from('profiles').select('*').eq('id', id).maybeSingle());
     if (existing) return existing;
     return ok(await sb.from('profiles').insert({ id, name: name.trim(), phone: p, role: role === 'shop' ? 'shop' : 'buyer' }).select().single());
