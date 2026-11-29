@@ -239,7 +239,9 @@ export const remoteApi = {
   // ----- скарги -----
   async complain({ offer_id, shop_id, reason, details }) {
     if (!(await this.me())) fail('Увійдіть, щоб поскаржитися.');
-    ok(await sb.from('complaints').insert({ offer_id: offer_id || null, shop_id, reason, details: String(details || '').trim().slice(0, 600) || null }));
+    const c = ok(await sb.from('complaints').insert({ offer_id: offer_id || null, shop_id, reason, details: String(details || '').trim().slice(0, 600) || null }).select('id').single());
+    // Лист команді про нову скаргу. Якщо не вдалося — скарга однаково збережена й видна в кабінеті власника.
+    sb.functions.invoke('complaint-notify', { body: { id: c.id } }).catch(() => {});
   },
   async ownerComplaints() {
     return ok(await sb.from('complaints').select('id,shop_id,offer_id,reason,details,status,created_at,shop:shops(name,shop_no),offer:offers(title),who:profiles(name,client_no,phone)')

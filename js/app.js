@@ -127,19 +127,22 @@ V.reset = () => `<h2>Новий пароль</h2><p class="sub">Придумай
   <button class="btn wide">Зберегти пароль</button></form>`;
 
 // ----- скарги -----
-const REASONS = { spoiled: 'Зіпсовані або прострочені продукти', mismatch: 'Набір не відповідає опису', price: 'Інша ціна або доплата', closed: 'Заклад зачинений, набір не видали', rude: 'Грубе ставлення', other: 'Інше' };
+const REASONS = { spoiled: 'Зіпсоване або прострочене', mismatch: 'Не те, що в описі', price: 'Інша ціна або доплата', closed: 'Не видали набір', rude: 'Грубо поводилися', other: 'Інше' };
 V.complain = async id => {
   const o = await api.getOffer(id);
   if (!o) return `${back('feed')}<div class="card empty"><p><b>Набір не знайдено</b></p></div>`;
-  return `${back('offer/' + o.id)}<h2>Поскаржитися</h2>
-  <p class="sub">${esc(o.title)} · ${esc(o.shop.name)}. Скаргу побачить лише команда Їжака, не магазин.</p>
+  return `${back('offer/' + o.id)}<h2>Що не так?</h2>
+  <p class="sub">${esc(o.shop.name)} · ${esc(o.title)}. Скаргу бачить лише команда Їжака, не заклад.</p>
   <form data-form="complain" data-offer="${o.id}" data-shop="${o.shop.id}" novalidate>
-  <fieldset class="reasons"><legend class="label">Що сталося?</legend>
+  <fieldset class="reasons"><legend class="sr">Що сталося?</legend>
   ${Object.entries(REASONS).map(([k, v], i) => `<label class="check"><input type="radio" name="reason" value="${k}" ${i ? '' : 'checked'}><span>${v}</span></label>`).join('')}</fieldset>
-  <div class="field"><label for="c-text">Розкажіть коротко (необов’язково)</label><textarea id="c-text" name="details" rows="3" maxlength="600" placeholder="Наприклад: молоко було прострочене на 2 дні."></textarea></div>
+  <div class="field"><label for="c-text">Кілька слів (можна пропустити)</label><textarea id="c-text" name="details" rows="3" maxlength="600" placeholder="Наприклад: молоко було прострочене на 2 дні."></textarea></div>
   <button class="btn wide">Надіслати скаргу</button></form>
-  <p class="meta" style="margin-top:12px">Якщо хтось отруївся, спершу зверніться до лікаря (103). Потім напишіть нам.</p>`;
+  <p class="meta" style="margin-top:12px">Якщо хтось отруївся, спершу телефонуйте 103.</p>`;
 };
+V['complain-thanks'] = () => `<div class="thanks">${FACE}<h2>Дякуємо!</h2>
+  <p class="sub">Завдяки вам Їжак стає здоровішим 💚<br>Команда розгляне скаргу протягом 1–2 днів.</p>
+  <a class="btn wide" href="#/feed">До наборів</a></div>`;
 
 V.onboard = () => `<h2>Вітаємо, ${esc(st.user.name)}!</h2><p class="sub">Ще два кроки, і покажемо набори поруч.</p>${profileForm(true)}<div class="card fresh-card" style="margin-top:14px"><b>Свіжість гарантуємо правилами</b><div style="margin-top:8px">${BUYER_RULES_HTML}</div></div>`;
 
@@ -238,7 +241,7 @@ V.offer = async id => {
   <div class="notice">${o.free ? `<b>Безкоштовний набір</b> для пільгових категорій. При отриманні покажіть код і документ: ${Object.values(GROUP_DOCS).join(', ')}.`
     : `<b>Оплата в магазині</b> при отриманні, готівкою або карткою. Ціна остаточна, без доплат.`}</div>
   <button class="btn wide" data-act="reserve" data-id="${o.id}" ${ok ? '' : 'disabled'}>${ok ? 'Забронювати' : 'Набори закінчились'}</button>
-  <a class="link-btn complain-link" href="#/complain/${o.id}">Поскаржитися на набір чи заклад</a>`;
+  <a class="btn ghost wide complain-btn" href="#/complain/${o.id}">${ic.warn}Щось не так? Поскаржитися</a>`;
 };
 
 V.my = async () => {
@@ -264,7 +267,7 @@ function histCard(r) {
     <form data-form="review" data-id="${r.id}"><div class="field"><label for="rv-${r.id}">Відгук (необов’язково)</label><textarea id="rv-${r.id}" name="text" rows="2" placeholder="Чи все було свіже?"></textarea></div>
     <button class="btn alt small">Надіслати відгук</button></form>` : ''}
   ${r.rating ? `<p class="meta">Ваша оцінка: ${'★'.repeat(r.rating)}${'☆'.repeat(5 - r.rating)}${r.review ? ` · «${esc(r.review)}»` : ''}</p>` : ''}
-  ${r.offer_id && r.status !== 'cancelled' ? `<a class="link-btn complain-link" href="#/complain/${r.offer_id}">Поскаржитися</a>` : ''}</div>`;
+  ${r.offer_id && r.status !== 'cancelled' ? `<a class="complain-link" href="#/complain/${r.offer_id}">${ic.warn}Щось не так? Поскаржитися</a>` : ''}</div>`;
 }
 
 // ----- магазин -----
@@ -359,8 +362,10 @@ V['shop-new'] = async () => {
   <form data-form="offer" novalidate>
   ${sur ? '' : `<div class="field"><label for="o-photo">Фото</label>
   ${n.photo ? `<img class="photo" src="${n.photo}" alt="Фото набору">` : ''}
-  <label class="btn ghost wide" for="o-photo" style="cursor:pointer">${ic.camera}${n.photo ? 'Змінити фото' : 'Зробити або вибрати фото'}</label>
-  <input id="o-photo" type="file" accept="image/*" capture="environment" class="sr"></div>`}
+  <div class="photo-btns"><label class="btn ghost" for="o-photo" style="cursor:pointer">${ic.camera}Зробити фото</label>
+  <label class="btn ghost" for="o-photo-g" style="cursor:pointer">${ic.gallery}З галереї</label></div>
+  <input id="o-photo" type="file" accept="image/*" capture="environment" class="sr">
+  <input id="o-photo-g" type="file" accept="image/*" class="sr"></div>`}
   <div class="field"><label for="o-title">Назва</label><input id="o-title" name="title" type="text" maxlength="80" value="${esc(n.title)}" placeholder="${sur ? 'Сюрприз-бокс' : 'Набір «Хлібний вечір»'}"></div>
   <div class="field"><label for="o-desc">${sur ? 'Підказка для покупця (необов’язково)' : 'Що всередині'}</label><textarea id="o-desc" name="description" rows="${sur ? 2 : 3}" maxlength="600" placeholder="${sur ? 'Наприклад: овочі, м’ясо, бакалія. Можуть бути алергени: молоко.' : 'Хліб, батон, 5 булочок. Спечено сьогодні.'}">${esc(n.description)}</textarea>${sur ? '<span class="hint">Без точного списку. Згадайте алергени, якщо вони можуть бути.</span>' : ''}</div>
   <div class="field"><label for="o-cat">${sur ? 'Що переважно в боксі' : 'Категорія'}</label><select id="o-cat" name="category">${Object.entries(CATS).map(([k, v]) => `<option value="${k}" ${k === n.category ? 'selected' : ''}>${v}</option>`).join('')}</select>${sur ? '<span class="hint">Якщо в боксі є молочне чи м’ясо, оберіть цю категорію: від неї залежить мінімальний термін придатності.</span>' : ''}</div>
@@ -673,7 +678,7 @@ const NAV = {
   shop: [['shop', 'Зведення', ic.chart], ['shop-new', 'Новий набір', ic.add], ['shop-check', 'Видача', ic.box], ['profile', 'Профіль', ic.me]],
   owner: [['owner', 'Облік', ic.chart], ['owner-shops', 'Магазини', ic.box], ['owner-goal', 'Мета', ic.flag], ['profile', 'Профіль', ic.me]],
 };
-const ROLE_ROUTES = { buyer: ['feed', 'offer', 'my', 'onboard', 'profile', 'terms', 'privacy', 'complain'], shop: ['shop', 'shop-new', 'shop-check', 'shop-setup', 'shop-place', 'profile', 'terms', 'privacy'], owner: ['profile', 'terms', 'privacy'], registrar: ['profile', 'terms', 'privacy'] };
+const ROLE_ROUTES = { buyer: ['feed', 'offer', 'my', 'onboard', 'profile', 'terms', 'privacy', 'complain', 'complain-thanks'], shop: ['shop', 'shop-new', 'shop-check', 'shop-setup', 'shop-place', 'profile', 'terms', 'privacy'], owner: ['profile', 'terms', 'privacy'], registrar: ['profile', 'terms', 'privacy'] };
 
 async function resolve(route) {
   if (route.includes('=')) route = ''; // посилання з листа (#access_token=…, #error=…) ведуть на головну
@@ -830,7 +835,7 @@ const F = {
   review: async (d, f) => { await api.review(f.dataset.id, st.stars[f.dataset.id] || 0, d.text); toast('Дякуємо за відгук!'); render(); },
   forgot: async d => { st.sentTo = await api.resetPassword(d.email); st.recoveryFail = false; st.lm = 'rsent'; render(); },
   resetpw: async d => { await api.changePassword(d.password); st.recovery = false; toast('Пароль змінено. Ви увійшли.'); go(''); },
-  complain: async (d, f) => { await api.complain({ offer_id: f.dataset.offer, shop_id: f.dataset.shop, reason: d.reason, details: d.details }); toast('Дякуємо. Скаргу отримала команда Їжака.'); go('my'); },
+  complain: async (d, f) => { await api.complain({ offer_id: f.dataset.offer, shop_id: f.dataset.shop, reason: d.reason, details: d.details }); go('complain-thanks'); },
   newpw: async d => { await api.changePassword(d.password); toast('Пароль змінено.'); render(); },
   ownerin: async d => {
     const s = await api.ownerSignIn(d); st.user = await api.me();
@@ -871,7 +876,7 @@ document.addEventListener('change', run(async e => {
     const need = (e.target.closest('form, .card') || document).querySelector('.terms-need'); if (need) need.hidden = e.target.checked;
   }
   if (e.target.dataset.pw) { const i = document.getElementById(e.target.dataset.pw); if (i) i.type = e.target.checked ? 'text' : 'password'; }
-  else if (e.target.id === 'o-photo' && e.target.files[0]) { saveNf(); st.nf.photo = await resizeImage(e.target.files[0]); render(); }
+  else if ((e.target.id === 'o-photo' || e.target.id === 'o-photo-g') && e.target.files[0]) { saveNf(); st.nf.photo = await resizeImage(e.target.files[0]); render(); }
   else if (e.target.closest('form[data-form="offer"]') && ['o-old', 'o-price', 'o-cat'].includes(e.target.id)) { saveNf(); render(); }
 }));
 // Прихований вхід власника: 5 швидких натискань на логотип.
