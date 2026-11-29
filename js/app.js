@@ -196,7 +196,7 @@ function profileForm(first) {
   return `<form data-form="profile" novalidate>
   ${first ? '' : `<div class="field"><label for="p-name">Ім’я</label><input id="p-name" name="name" type="text" value="${esc(u.name)}"></div>`}
   ${cityField('p-city', 'Ваше місто', u.city || '')}
-  ${u.role === 'buyer' ? `${first ? '' : '<details class="card more-box"><summary><b>Змінити статус або пільгу</b><span class="meta">' + (u.category ? esc(GROUPS[u.category] || '') : 'пільги не вказано') + '</span></summary>'}<div class="label" style="margin:6px 0 8px">Пільгова категорія (необов’язково)</div>
+  ${u.role === 'buyer' ? `${first ? '' : '<details class="card more-box inner"><summary><b>Змінити статус або пільгу</b><span class="meta">' + (u.category ? esc(GROUPS[u.category] || '') : 'пільги не вказано') + '</span></summary>'}<div class="label" style="margin:6px 0 8px">Пільгова категорія (необов’язково)</div>
   <p class="meta" style="margin:0 0 10px">Дає доступ до безкоштовних наборів. Документ ви лише показуєте продавцю при отриманні, ми його не зберігаємо.</p>
   <div class="radios"><label><input type="radio" name="category" value="" ${!u.category ? 'checked' : ''}>Не належу до пільгових категорій</label>
   ${Object.entries(GROUPS).map(([k, n]) => `<label><input type="radio" name="category" value="${k}" ${u.category === k ? 'checked' : ''}>${n}</label>`).join('')}</div>
@@ -214,7 +214,7 @@ function howTo(role) {
     : ['У вкладці <b>«Набори»</b> оберіть набір їжі поруч.', 'Натисніть <b>«Забронювати»</b>, і отримаєте код із 4 цифр.', 'Прийдіть у магазин у вказаний час, <b>покажіть код</b>, оплатіть на касі й заберіть.'];
   return `<div class="card howto"><h3 style="margin:0 0 8px">Як це працює</h3>
   <ol>${steps.map(t => `<li>${t}</li>`).join('')}</ol>
-  ${role === 'shop' ? '' : '<p class="meta" style="margin:0 0 12px"><b>Безкоштовні набори</b> для пенсіонерів, людей з інвалідністю, переселенців (ВПО), сиріт і багатодітних. Свою категорію можна вказати нижче, у «Змінити статус або пільгу». Посвідчення візьміть у магазин.</p>'}
+  ${role === 'shop' ? '' : '<p class="meta" style="margin:0 0 12px"><b>Безкоштовні набори</b> для пенсіонерів, людей з інвалідністю, переселенців (ВПО), сиріт і багатодітних. Свою категорію можна вказати в «Особисті дані» → «Змінити статус або пільгу». Посвідчення візьміть у магазин.</p>'}
   <button class="btn wide" data-act="tour">Показати, куди натискати</button></div>`;
 }
 const tourOffer = () => localStorage.getItem('yizhak.tourSeen') ? '' : `<div class="card tour-offer"><b>Вперше тут?</b><p class="meta" style="margin:2px 0 10px">Покажемо на екрані, куди натискати. Це хвилина.</p>
@@ -222,23 +222,21 @@ const tourOffer = () => localStorage.getItem('yizhak.tourSeen') ? '' : `<div cla
 V.profile = async () => {
   const u = st.user, s = u.role === 'shop' ? await api.myShop() : null;
   const ai = await api.authInfo(), mail = ai.email;
-  return `<h2>Профіль</h2><p class="sub">${esc(u.phone || mail || '')} · ${u.role === 'shop' ? 'підприємство' : 'покупець'}</p>
-  ${u.client_no ? `<div class="${s?.shop_no ? 'split' : ''} nums"><div class="card client-no"><div class="label">Номер клієнта</div><div class="big">№ ${u.client_no}</div></div>
-  ${s?.shop_no ? `<div class="card client-no"><div class="label">Номер підприємства</div><div class="big">№ ${s.shop_no}</div></div>` : ''}</div>
-  <p class="meta" style="margin:-4px 0 14px">Назвіть ${s?.shop_no ? 'ці номери' : 'його'}, якщо звертаєтеся в підтримку Їжака.</p>` : ''}
+  const login = ai.email || (ai.phoneLogin ? u.phone : '');
+  return `<div class="prof-head"><h2>${esc(u.name || 'Профіль')}</h2>
+  <span class="nums-pills">${u.client_no ? `<span class="num-pill" title="Номер клієнта. Назвіть його, якщо звертаєтеся в підтримку.">№ ${u.client_no}</span>` : ''}${s?.shop_no ? `<span class="num-pill" title="Номер підприємства">заклад № ${s.shop_no}</span>` : ''}</span></div>
+  <p class="sub" style="margin-top:2px">${u.role === 'shop' ? 'Підприємство' : u.role === 'owner' ? 'Власник' : 'Покупець'}${u.client_no ? ' · номер у кутку назвіть підтримці, якщо щось трапиться' : ''}</p>
   ${s ? `<div class="card"><div class="row"><b>${esc(s.name)}</b><a class="btn small ghost" href="#/shop-setup">Змінити</a></div><div class="meta">${esc(s.type)} · ${esc(s.city)}, ${esc(s.address)}</div></div>` : ''}
+  ${emailOn() && !ai.hasPassword ? `<div class="card must"><h3 style="margin:0 0 6px">Задайте пароль</h3><p class="meta" style="margin:0 0 10px">Зараз акаунт є лише на цьому телефоні. З паролем ви зможете входити за номером ${esc(u.phone || '')} з будь-якого пристрою.</p>
+    <form data-form="setpw" novalidate>${pwField('sp-pw', 'new-password').replace('minlength="6"', 'minlength="8" maxlength="72"')}<button class="btn alt wide">Зберегти пароль</button></form></div>` : ''}
   <div class="label" style="margin:4px 0 8px">Розмір тексту</div>
   <div class="seg fs-seg" id="fs-seg" role="group" aria-label="Розмір тексту">${FS.map(([v, l], k) => `<button class="${fsNow() === v ? 'on' : ''}" data-act="fontsize" data-v="${v}" aria-pressed="${fsNow() === v}"><span style="font-size:${15 + k * 4}px">Аа</span>${l}</button>`).join('')}</div>
   ${howTo(u.role)}
-  ${profileForm(false)}
-  ${emailOn() ? (ai.email ? `<div class="card" style="margin-top:16px"><div class="label">Вхід</div><b>${esc(ai.email)}</b><p class="meta" style="margin:4px 0 0">З цією поштою і паролем можна увійти з будь-якого телефона.</p>
+  <details class="card more-box"><summary><b>Особисті дані</b><span class="meta">ім’я, місто, ${u.role === 'buyer' ? 'пільга, ' : ''}телефон і пароль</span></summary>
+  ${login ? `<div class="label">Вхід</div><b>${esc(login)}</b><p class="meta" style="margin:4px 0 0">З ${ai.email ? 'цією поштою' : 'цим номером'} і паролем можна увійти з будь-якого телефона.</p>
     <details style="margin-top:10px"><summary class="link-btn" style="display:list-item;text-align:left">Змінити пароль</summary>
-    <form data-form="newpw" novalidate style="margin-top:8px">${pwField('n-pw', 'new-password').replace('minlength="6"', 'minlength="8" maxlength="72"')}<button class="btn alt wide">Зберегти новий пароль</button></form></details></div>`
-    : ai.phoneLogin ? `<div class="card" style="margin-top:16px"><div class="label">Вхід</div><b>${esc(u.phone || '')}</b><p class="meta" style="margin:4px 0 0">З цим номером і паролем можна увійти з будь-якого телефона.</p>
-    <details style="margin-top:10px"><summary class="link-btn" style="display:list-item;text-align:left">Змінити пароль</summary>
-    <form data-form="newpw" novalidate style="margin-top:8px">${pwField('n-pw', 'new-password').replace('minlength="6"', 'minlength="8" maxlength="72"')}<button class="btn alt wide">Зберегти новий пароль</button></form></details></div>`
-    : `<div class="card must" style="margin-top:16px"><h3 style="margin:0 0 6px">Задайте пароль</h3><p class="meta" style="margin:0 0 10px">Зараз акаунт є лише на цьому телефоні. З паролем ви зможете входити за номером ${esc(u.phone || '')} з будь-якого пристрою.</p>
-    <form data-form="setpw" novalidate>${pwField('sp-pw', 'new-password').replace('minlength="6"', 'minlength="8" maxlength="72"')}<button class="btn alt wide">Зберегти пароль</button></form></div>`) : ''}
+    <form data-form="newpw" novalidate style="margin-top:8px">${pwField('n-pw', 'new-password').replace('minlength="6"', 'minlength="8" maxlength="72"')}<button class="btn alt wide">Зберегти новий пароль</button></form></details><hr class="sep">` : u.phone ? `<p class="meta" style="margin:0 0 10px">Телефон: <b>${esc(u.phone)}</b></p>` : ''}
+  ${profileForm(false)}</details>
   <a class="card help-card" href="#/help">${FACE}<span><b>Допоможіть Їжаку рости</b><span class="meta">Ідея, порада, волонтерство чи гроші</span></span></a>
   ${contactsBox()}
   <p class="meta" style="text-align:center;margin:16px 0 0"><a href="#/terms">Правила Їжака</a> · <a href="#/privacy">Політика конфіденційності</a></p>
