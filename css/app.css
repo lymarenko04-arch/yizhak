@@ -408,3 +408,8 @@ body.present main#screen { padding: 0; }
 .complaints-card.has-new { border: 1.5px solid var(--red); }
 
 .consent { text-align: center; margin: 8px 0 0; font-size: 13px; }
+
+/* ---- перевірка «я не робот» (з’являється лише коли Cloudflare попросить) ---- */
+.ts-box { position: fixed; left: 50%; bottom: 90px; transform: translateX(-50%); z-index: 100; }
+.ts-box.show { background: var(--card, #fff); padding: 14px 14px 10px; border-radius: 16px; box-shadow: 0 8px 30px rgba(0,0,0,.35); }
+.ts-box.show::before { content: 'Підтвердіть, що ви людина'; display: block; font-weight: 800; margin: 0 0 8px; text-align: center; }

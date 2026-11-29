@@ -24,21 +24,23 @@ function loadTurnstile() {
 }
 async function captcha() {
   if (!CONFIG.TURNSTILE_SITE_KEY) return undefined;
-  try { await loadTurnstile(); } catch { fail('Не вдалося завантажити перевірку безпеки. Перевірте інтернет і спробуйте ще раз.'); }
-  const box = document.createElement('div');
-  box.style.cssText = 'position:fixed;left:-9999px;top:0;width:1px;height:1px;overflow:hidden';
+  try { await loadTurnstile(); } catch { return undefined; } // без перевірки сервер сам відмовить, якщо вона обов'язкова
+  // Віконце внизу екрана: порожнє й невидиме, поки Cloudflare не попросить поставити галочку.
+  const box = document.createElement('div'); box.className = 'ts-box';
   document.body.appendChild(box);
   try {
-    return await new Promise((res, rej) => {
-      const t = setTimeout(() => rej(new Error('Перевірка безпеки триває задовго. Оновіть сторінку і спробуйте ще раз.')), 25000);
+    return await new Promise(res => {
+      let t = setTimeout(() => res(undefined), 20000);
       window.turnstile.render(box, {
-        sitekey: CONFIG.TURNSTILE_SITE_KEY, language: 'uk', retry: 'auto',
+        sitekey: CONFIG.TURNSTILE_SITE_KEY, language: 'uk', appearance: 'interaction-only', retry: 'auto',
+        'before-interactive-callback': () => { box.classList.add('show'); clearTimeout(t); t = setTimeout(() => res(undefined), 180000); },
         callback: tok => { clearTimeout(t); res(tok); },
-        'error-callback': () => { clearTimeout(t); rej(new Error('Перевірка безпеки не пройшла. Оновіть сторінку і спробуйте ще раз.')); },
+        'error-callback': () => { clearTimeout(t); res(undefined); },
       });
     });
   } finally { setTimeout(() => box.remove(), 0); }
 }
+
 // Помилки бази (raise exception) вже українською; технічні замінюємо на зрозумілі.
 function ok({ data, error }) {
   if (error) {
