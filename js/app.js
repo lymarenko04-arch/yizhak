@@ -421,6 +421,7 @@ V.owner = async () => {
   <div class="card"><div class="label">Видано наборів</div><div class="big">${num(s.orders)}</div><div class="meta">безкоштовно ${num(s.freeOrders)}</div></div></div>
   <div class="split"><div class="card"><div class="label">Оборот магазинів</div><div class="big">${money(s.turnover)}</div></div>
   <div class="card"><div class="label">Пільговиків</div><div class="big">${num(s.vulnerable)}</div><div class="meta">зареєстровано</div></div></div>
+  <a class="btn alt wide" href="#/owner-report" style="margin-bottom:12px">${ic.chart}Екран для відео і звіту</a>
   ${api.mode === 'server' ? await mfaCard() : ''}
   ${g.html}
   ${cities.length ? `<div class="card"><div class="label" style="margin-bottom:4px">По містах</div><table class="tbl"><tr><th>Місто</th><th>Магазини</th><th>Видано</th><th>Кг</th></tr>
@@ -530,6 +531,49 @@ V['owner-goal'] = async () => {
   <button class="btn wide">Зберегти</button></form>`;
 };
 
+// ----- власник: великий екран для відео і звіту -----
+// «Живі дані» — справжні цифри з бази (рахуються від нуля). «Демо-сценарій» — вигадані цифри для репетиції, позначені написом «демо».
+const REP_KEYS = [['kg', 'кг врятованої їжі'], ['saved', 'гривень заощаджено людям'], ['orders', 'наборів видано'], ['shops', 'закладів-партнерів'], ['free', 'наборів безкоштовно пільговикам'], ['co2', 'кг CO₂ не потрапило в повітря']];
+const REP_DEMO = { days: 90, kg: 3650, saved: 214000, orders: 1830, shops: 14, free: 320 };
+const CO2_PER_KG = 2.5; // приблизно стільки CO₂-еквівалента дає 1 кг їжі на смітнику
+V['owner-report'] = async () => {
+  const s = await api.stats(), demo = !!st.repDemo;
+  const city = Object.entries(s.byCity || {}).sort((a, b) => b[1].kg - a[1].kg)[0]?.[0] || 'Павлоград';
+  st.repTarget = demo ? REP_DEMO : { kg: s.kg, saved: s.saved, orders: s.orders, shops: s.shops, free: s.freeOrders };
+  st.repTarget.co2 = st.repTarget.kg * CO2_PER_KG;
+  return `<div class="report" data-report>
+    <div class="rep-head"><span class="rep-logo">${LOGO}</span><div><b>Їжак</b><span>Рятуємо їжу · ${esc(city)}</span></div>${demo ? '<span class="rep-demo">демо</span>' : ''}</div>
+    <div class="rep-day" data-rep-day>${demo ? 'День 0 пілоту' : 'Старт пілоту'}</div>
+    <div class="rep-hero"><b data-rep="kg">0</b><span>${REP_KEYS[0][1]}</span></div>
+    <div class="rep-grid">${REP_KEYS.slice(1).map(([k, l]) => `<div><b data-rep="${k}">0</b><span>${l}</span></div>`).join('')}</div>
+    <div class="rep-bar"><span data-rep-bar></span></div>
+    <div class="rep-ctl">
+      <button class="btn" data-act="repgo">${ic.chart}Почати</button>
+      <div class="seg" role="group" aria-label="Дані"><button class="${demo ? '' : 'on'}" data-act="repmode" data-v="0" aria-pressed="${!demo}">Живі дані</button><button class="${demo ? 'on' : ''}" data-act="repmode" data-v="1" aria-pressed="${demo}">Демо-сценарій</button></div>
+      <a class="link-btn" href="#/owner">Вийти з екрана</a>
+    </div>
+  </div>`;
+};
+let repRaf = 0;
+function repRun() {
+  cancelAnimationFrame(repRaf);
+  const box = $('[data-report]'); if (!box) return;
+  const demo = !!st.repDemo, T = st.repTarget, dur = demo ? 45000 : 4000, t0 = performance.now();
+  box.classList.add('running');
+  const step = now => {
+    if (!document.body.contains(box)) return;
+    const x = Math.min(1, (now - t0) / dur);
+    // живі: швидко і плавно до справжнього числа; демо: повільний старт, далі ріст прискорюється, як у справжньому пілоті
+    const f = demo ? x ** 1.7 : 1 - (1 - x) ** 3;
+    for (const [k] of REP_KEYS) { const el = box.querySelector(`[data-rep="${k}"]`); if (el) el.textContent = num((T[k] || 0) * (k === 'shops' && demo ? Math.min(1, x * 1.6) : f)); }
+    const d = box.querySelector('[data-rep-day]');
+    if (d) d.textContent = demo ? `День ${Math.round(x * REP_DEMO.days)} пілоту` : x < 1 ? 'Рахуємо…' : `Станом на ${new Date().toLocaleDateString('uk-UA', { day: 'numeric', month: 'long', year: 'numeric' })}`;
+    box.querySelector('[data-rep-bar]').style.width = x * 100 + '%';
+    if (x < 1) repRaf = requestAnimationFrame(step); else box.classList.remove('running');
+  };
+  repRaf = requestAnimationFrame(step);
+}
+
 V.notfound = () => `<div class="card empty"><p><b>Сторінку не знайдено</b></p><a class="btn" href="#/">На головну</a></div>`;
 
 // ---------- мапа (Leaflet + OpenStreetMap, без ключів) ----------
@@ -615,6 +659,7 @@ async function render() {
   }
   if (route === 'feed' && st.view === 'map') drawMap();
   if (route === 'shop-place') drawPlace();
+  document.body.classList.toggle('present', route === 'owner-report');
   document.dispatchEvent(new CustomEvent('yz:rendered', { detail: route }));
 }
 
@@ -640,6 +685,8 @@ const A = {
   acceptterms: async () => { await api.acceptTerms(); toast('Дякуємо! Тепер можна викладати набори.'); render(); },
   oshop: async el => { await api.ownerSetShop(el.dataset.id, { [el.dataset.k]: el.dataset.v === '1' }); toast('Збережено.'); render(); },
   operiod: el => { st.oPeriod = el.dataset.v; render(); },
+  repgo: () => repRun(),
+  repmode: el => { st.repDemo = el.dataset.v === '1'; render(); },
   lmode: el => { st.lm = el.dataset.m; render(); },
   tourno: () => { localStorage.setItem('yizhak.tourSeen', '1'); render(); },
   wday: el => { saveNf(); st.nf.day = el.dataset.d; render(); },

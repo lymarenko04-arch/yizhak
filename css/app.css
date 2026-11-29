@@ -352,3 +352,32 @@ html.fs1 .slot{font-size:16px}
 .surprise-card svg{vertical-align:-4px}
 .kind-seg button{display:flex;flex-direction:column;align-items:center;gap:2px;line-height:1.2}
 .kind-seg button svg{display:inline;vertical-align:-3px}
+
+/* ---- екран для відео і звіту ---- */
+body.present #top, body.present #nav { display: none !important; }
+body.present #screen { padding: 0; max-width: none; }
+.report { min-height: 100vh; min-height: 100dvh; box-sizing: border-box; padding: 28px 22px 22px; display: flex; flex-direction: column; gap: 18px;
+  background: radial-gradient(120% 70% at 50% 0%, #2f7d4f 0%, #1d5a37 45%, #12391f 100%); color: #fff; }
+.report .rep-head { display: flex; align-items: center; gap: 12px; }
+.report .rep-logo svg { width: 52px; height: 52px; }
+.report .rep-head b { display: block; font-size: 26px; line-height: 1.1; }
+.report .rep-head span { opacity: .8; font-size: 15px; }
+.report .rep-demo { margin-left: auto; background: rgba(255,255,255,.16); border-radius: 99px; padding: 4px 10px; font-size: 12px; letter-spacing: .08em; text-transform: uppercase; opacity: .85; }
+.report .rep-day { font-size: 16px; opacity: .8; }
+.report .rep-hero b { display: block; font-size: clamp(64px, 19vw, 150px); line-height: 1; font-weight: 800; font-variant-numeric: tabular-nums; letter-spacing: -.02em; }
+.report .rep-hero span, .report .rep-grid span { display: block; opacity: .85; font-size: 16px; margin-top: 4px; }
+.report .rep-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.report .rep-grid div { background: rgba(255,255,255,.09); border-radius: 16px; padding: 14px; }
+.report .rep-grid b { display: block; font-size: clamp(28px, 8vw, 54px); line-height: 1.05; font-weight: 800; font-variant-numeric: tabular-nums; }
+.report .rep-grid span { font-size: 14px; }
+.report .rep-grid div:last-child:nth-child(odd) { grid-column: 1 / -1; }
+.report .rep-bar { height: 6px; background: rgba(255,255,255,.15); border-radius: 99px; overflow: hidden; }
+.report .rep-bar span { display: block; height: 100%; width: 0; background: #f4c95d; }
+.report .rep-ctl { margin-top: auto; display: grid; gap: 10px; transition: opacity .4s; }
+.report.running .rep-ctl { opacity: 0; pointer-events: none; }
+.report .rep-ctl .btn { background: #f4c95d; color: #12391f; }
+.report .rep-ctl .seg { background: rgba(255,255,255,.12); }
+.report .rep-ctl .seg button { color: #fff; }
+.report .rep-ctl .seg button.on { background: #fff; color: #12391f; }
+.report .rep-ctl .link-btn { color: #fff; opacity: .8; text-align: center; }
+@media (min-width: 900px) { .report { padding: 48px 64px; } .report .rep-grid { grid-template-columns: repeat(5, 1fr); } .report .rep-grid div:last-child { grid-column: auto; } }
