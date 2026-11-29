@@ -80,16 +80,16 @@ V.login = () => {
   <div class="card"><p style="margin:0">Ми надіслали лист на <b>${esc(st.sentTo || '')}</b>.</p>
   <p class="meta" style="margin:8px 0 0">Відкрийте його й натисніть посилання. Акаунт відкриється автоматично. Якщо листа немає, перевірте папку «Спам».</p></div>
   ${lmLink('in', 'Я вже підтвердив пошту — увійти')}`;
-  if (st.lm === 'in') return `${head}<h2>Вхід з поштою</h2>
-  <p class="sub">Для тих, хто вже реєструвався з поштою і паролем.</p>
-  <form data-form="emailin" novalidate>
-  <div class="field"><label for="e-mail">Пошта</label><input id="e-mail" name="email" type="email" autocomplete="email" inputmode="email" placeholder="olena@gmail.com" required></div>
+  if (st.lm === 'in') return `${head}<h2>Вхід</h2>
+  <p class="sub">Для тих, хто вже зареєстрований.</p>
+  <form data-form="signin" novalidate>
+  <div class="field"><label for="l-login">Телефон або пошта</label><input id="l-login" name="login" type="text" autocomplete="username" placeholder="067 123 45 67 або olena@gmail.com" required></div>
   ${pwField('e-pw', 'current-password')}
   <button class="btn wide">Увійти</button></form>
-  ${lmLink('forgot', 'Забули пароль?')}${lmLink('', 'Назад')}`;
+  ${emailOn() ? lmLink('forgot', 'Забули пароль?') : ''}${lmLink('', 'Немає акаунта? Зареєструватися')}`;
   if (st.lm === 'forgot') return `${head}<h2>Відновлення пароля</h2>
   ${st.recoveryFail ? '<div class="notice">Посилання застаріло або вже використане. Надішліть лист ще раз.</div>' : ''}
-  <p class="sub">Вкажіть пошту, з якою реєструвалися. Ми надішлемо посилання, щоб задати новий пароль.</p>
+  <p class="sub">Вкажіть пошту, з якою реєструвалися. Ми надішлемо посилання, щоб задати новий пароль. Якщо входите за телефоном, напишіть нам: yizhak.ukraine@gmail.com.</p>
   <form data-form="forgot" novalidate>
   <div class="field"><label for="f-mail">Пошта</label><input id="f-mail" name="email" type="email" autocomplete="email" inputmode="email" placeholder="olena@gmail.com" required></div>
   <button class="btn wide">Надіслати посилання</button></form>
@@ -98,34 +98,26 @@ V.login = () => {
   <div class="card"><p style="margin:0">Якщо акаунт із поштою <b>${esc(st.sentTo || '')}</b> існує, ми надіслали на неї лист.</p>
   <p class="meta" style="margin:8px 0 0">Відкрийте лист від Їжака й натисніть посилання. Воно діє 1 годину. Якщо листа немає, перевірте папку «Спам».</p></div>
   ${lmLink('forgot', 'Надіслати ще раз')}${lmLink('in', 'Увійти')}`;
-  if (st.lm === 'up') return `${head}<h2>Реєстрація з поштою</h2>
-  <p class="sub">Тоді ви зможете увійти у свій акаунт з будь-якого телефона.</p>
-  <form data-form="emailup" novalidate>
-  <div class="field"><label for="u-name">Ім’я</label><input id="u-name" name="name" type="text" autocomplete="name" required></div>
-  <div class="field"><label for="u-mail">Пошта</label><input id="u-mail" name="email" type="email" autocomplete="email" inputmode="email" placeholder="olena@gmail.com" required></div>
-  ${pwField('u-pw', 'new-password')}<p class="hint" style="margin:-6px 0 12px">Щонайменше 6 символів. Запишіть його, щоб не забути.</p>
-  <div class="field"><label for="u-phone">Телефон (необов’язково)</label><input id="u-phone" name="phone" type="tel" autocomplete="tel" placeholder="067 123 45 67" inputmode="tel"></div>
-  <button class="btn wide">Зареєструватися</button>${privacyNote()}</form>
-  ${lmLink('in', 'Я вже маю акаунт — увійти')}${lmLink('', 'Без пошти, лише за телефоном')}`;
   if (st.role === 'shop') return `${head}
   <h2>Реєстрація підприємства</h2>
   <p class="sub">Одна форма, і ваш заклад з’явиться на мапі Їжака.</p>
   ${testNote()}
   <form data-form="shopjoin" novalidate>${shopFields({}, true)}
+  ${st.user ? '' : `${pwField('s-pw', 'new-password').replace('minlength="6"', 'minlength="8" maxlength="72"')}<p class="hint" style="margin:-6px 0 12px">Входитимете за телефоном закладу і цим паролем. Щонайменше 8 символів.</p>`}
   ${termsCheck()}
   <button class="btn wide">Зареєструвати заклад</button>${privacyNote()}</form>
-  ${emailOn() ? lmLink('in', 'Вже маєте акаунт із поштою? Увійти') : ''}`;
+  ${lmLink('in', 'Вже маєте акаунт? Увійти')}`;
   return `${head}
-  <h2>Вхід для покупця</h2>
-  <p class="sub">Ім’я і телефон потрібні, щоб магазин знав, кому видати набір.</p>
+  <h2>Реєстрація</h2>
+  <p class="sub">Три поля, і можна бронювати набори.</p>
   ${testNote()}
-  <form data-form="login" novalidate>
+  <form data-form="signup" novalidate>
   <div class="field"><label for="l-name">Ім’я</label><input id="l-name" name="name" type="text" autocomplete="name" required></div>
-  <div class="field"><label for="l-phone">Телефон</label><input id="l-phone" name="phone" type="tel" autocomplete="tel" placeholder="067 123 45 67" inputmode="tel" required>
-  <span class="hint">${api.mode === 'local' ? 'Якщо ви вже входили з цим номером, відкриємо ваш акаунт.' : 'Акаунт прив’язується до цього телефона. Щоб входити з різних телефонів, зареєструйтеся з поштою.'}</span></div>
-  <button class="btn wide">Продовжити</button>${privacyNote()}</form>
-  <details class="card fresh-card" style="margin-top:14px"><summary><b>Свіжість гарантуємо правилами</b> <span class="meta">· які терміни допускає Їжак</span></summary><div style="margin-top:10px">${BUYER_RULES_HTML}</div></details>
-  ${emailOn() ? `<div class="or">або</div>${lmLink('up', 'Зареєструватися з поштою і паролем')}${lmLink('in', 'Я вже маю акаунт із поштою — увійти')}` : ''}`;
+  <div class="field"><label for="l-login">Телефон або пошта</label><input id="l-login" name="login" type="text" autocomplete="username" aria-describedby="l-login-h" placeholder="067 123 45 67 або olena@gmail.com" required><span class="hint" id="l-login-h">За ним ви входитимете з будь-якого телефона.</span></div>
+  ${pwField('l-pw', 'new-password').replace('minlength="6"', 'minlength="8" maxlength="72"')}<p class="hint" style="margin:-6px 0 12px">Щонайменше 8 символів. Запишіть, щоб не забути.</p>
+  <button class="btn wide">Зареєструватися</button>${privacyNote()}</form>
+  ${lmLink('in', 'Вже маєте акаунт? Увійти')}
+  <details class="card fresh-card" style="margin-top:14px"><summary><b>Свіжість гарантуємо правилами</b> <span class="meta">· які терміни допускає Їжак</span></summary><div style="margin-top:10px">${BUYER_RULES_HTML}</div></details>`;
 };
 
 V.reset = () => `<h2>Новий пароль</h2><p class="sub">Придумайте новий пароль для входу. Щонайменше 8 символів.</p>
@@ -179,7 +171,7 @@ const tourOffer = () => localStorage.getItem('yizhak.tourSeen') ? '' : `<div cla
   <div class="two"><button class="btn" data-act="tour">Показати</button><button class="btn ghost" data-act="tourno">Не треба</button></div></div>`;
 V.profile = async () => {
   const u = st.user, s = u.role === 'shop' ? await api.myShop() : null;
-  const mail = await api.myEmail();
+  const ai = await api.authInfo(), mail = ai.email;
   return `<h2>Профіль</h2><p class="sub">${esc(u.phone || mail || '')} · ${u.role === 'shop' ? 'підприємство' : 'покупець'}</p>
   ${u.client_no ? `<div class="${s?.shop_no ? 'split' : ''} nums"><div class="card client-no"><div class="label">Номер клієнта</div><div class="big">№ ${u.client_no}</div></div>
   ${s?.shop_no ? `<div class="card client-no"><div class="label">Номер підприємства</div><div class="big">№ ${s.shop_no}</div></div>` : ''}</div>
@@ -189,14 +181,16 @@ V.profile = async () => {
   <div class="seg fs-seg" id="fs-seg" role="group" aria-label="Розмір тексту">${FS.map(([v, l], k) => `<button class="${fsNow() === v ? 'on' : ''}" data-act="fontsize" data-v="${v}" aria-pressed="${fsNow() === v}"><span style="font-size:${15 + k * 4}px">Аа</span>${l}</button>`).join('')}</div>
   ${howTo(u.role)}
   ${profileForm(false)}
-  ${emailOn() ? (mail ? `<div class="card" style="margin-top:16px"><div class="label">Пошта для входу</div><b>${esc(mail)}</b><p class="meta" style="margin:4px 0 0">З цією поштою і паролем можна увійти з іншого телефона.</p>
+  ${emailOn() ? (ai.email ? `<div class="card" style="margin-top:16px"><div class="label">Вхід</div><b>${esc(ai.email)}</b><p class="meta" style="margin:4px 0 0">З цією поштою і паролем можна увійти з будь-якого телефона.</p>
     <details style="margin-top:10px"><summary class="link-btn" style="display:list-item;text-align:left">Змінити пароль</summary>
     <form data-form="newpw" novalidate style="margin-top:8px">${pwField('n-pw', 'new-password').replace('minlength="6"', 'minlength="8" maxlength="72"')}<button class="btn alt wide">Зберегти новий пароль</button></form></details></div>`
-    : `<div class="card" style="margin-top:16px"><h3 style="margin:0 0 6px">Пошта і пароль</h3><p class="meta" style="margin:0 0 10px">Додайте, щоб не загубити акаунт і входити з іншого телефона. Необов’язково.</p>
-    <form data-form="addemail" novalidate><div class="field"><label for="a-mail">Пошта</label><input id="a-mail" name="email" type="email" autocomplete="email" inputmode="email" placeholder="olena@gmail.com"></div>
-    ${pwField('a-pw', 'new-password')}<button class="btn alt wide">Зберегти пошту і пароль</button></form></div>`) : ''}
+    : ai.phoneLogin ? `<div class="card" style="margin-top:16px"><div class="label">Вхід</div><b>${esc(u.phone || '')}</b><p class="meta" style="margin:4px 0 0">З цим номером і паролем можна увійти з будь-якого телефона.</p>
+    <details style="margin-top:10px"><summary class="link-btn" style="display:list-item;text-align:left">Змінити пароль</summary>
+    <form data-form="newpw" novalidate style="margin-top:8px">${pwField('n-pw', 'new-password').replace('minlength="6"', 'minlength="8" maxlength="72"')}<button class="btn alt wide">Зберегти новий пароль</button></form></details></div>`
+    : `<div class="card must" style="margin-top:16px"><h3 style="margin:0 0 6px">Задайте пароль</h3><p class="meta" style="margin:0 0 10px">Зараз акаунт є лише на цьому телефоні. З паролем ви зможете входити за номером ${esc(u.phone || '')} з будь-якого пристрою.</p>
+    <form data-form="setpw" novalidate>${pwField('sp-pw', 'new-password').replace('minlength="6"', 'minlength="8" maxlength="72"')}<button class="btn alt wide">Зберегти пароль</button></form></div>`) : ''}
   <p class="meta" style="text-align:center;margin:16px 0 0"><a href="#/terms">Правила Їжака</a> · <a href="#/privacy">Політика конфіденційності</a></p>
-  <div class="stack" style="margin-top:16px"><button class="btn ghost wide" data-act="logout" data-mail="${mail ? 1 : ''}">Вийти</button>
+  <div class="stack" style="margin-top:16px"><button class="btn ghost wide" data-act="logout" data-mail="${ai.hasPassword ? 1 : ''}">Вийти</button>
   ${api.mode === 'local' ? `<button class="btn alt wide" data-act="seed">Додати демо-магазини і набори (${esc(u.city || 'Київ')})</button>
   <button class="btn danger wide" data-act="reset">Очистити всі тестові дані</button>` : ''}</div>`;
 };
@@ -759,7 +753,7 @@ const A = {
   placeok: async () => { if (placePt) await api.setShopPoint(...placePt); toast('Готово. Тепер додайте перший набір.'); go('shop'); },
   issue: async el => { await api.issue(el.dataset.id); st.found = null; toast('Набір видано. Дякуємо!'); render(); },
   logout: async el => {
-    if (api.mode === 'server' && !el.dataset.mail && !confirm('Акаунт не прив’язаний до пошти. Після виходу повернутися в нього не вийде. Щоб не загубити акаунт, спершу додайте пошту і пароль у профілі. Все одно вийти?')) return;
+    if (api.mode === 'server' && !el.dataset.mail && !confirm('У акаунта ще немає пароля. Після виходу повернутися в нього не вийде. Спершу задайте пароль у профілі. Все одно вийти?')) return;
     await api.signOut(); st.ownerOk = false; st.lm = ''; go('');
   },
   reset: async () => { if (!confirm('Видалити всі тестові дані на цьому пристрої?')) return; await api.resetAll(); st.nf = null; go(''); },
@@ -772,13 +766,13 @@ function saveNf() {
 }
 let pinTries = 0, pinLock = 0;
 const F = {
-  login: async d => { await api.signIn({ ...d, role: st.role }); go(''); },
-  emailup: async d => {
-    const r = await api.signUpEmail({ ...d, role: st.role });
+  signup: async d => {
+    const r = await api.register({ ...d, role: st.role });
     if (r?.needConfirm) { st.lm = 'sent'; st.sentTo = r.email; return render(); }
     st.lm = ''; go('');
   },
-  emailin: async d => { await api.signInEmail(d); st.lm = ''; go(''); },
+  signin: async d => { await api.login(d); st.lm = ''; go(''); },
+  setpw: async d => { await api.setPhonePassword(d.password); toast('Пароль збережено. Тепер можна входити з будь-якого телефона.'); render(); },
   addemail: async d => {
     const r = await api.addEmail(d);
     toast(r.needConfirm ? `Ми надіслали лист на ${r.email}. Натисніть посилання в ньому, щоб підтвердити пошту.` : 'Пошту і пароль збережено.');
@@ -802,7 +796,8 @@ const F = {
     for (const k of ['name', 'phone', 'address']) if (!String(d[k] || '').trim()) throw new Error('Заповніть назву, телефон і адресу.');
     if (!d.terms) throw new Error('Щоб зареєструвати заклад, погодьтеся з умовами для закладів.');
     if (!String(d.gmaps_url || '').trim() && GMAPS_RE.test(String(d.address || '').trim())) d.gmaps_url = d.address.trim();
-    const u = await api.signIn({ name: (d.contact || '').trim() || d.name, phone: d.phone, role: 'shop' });
+    let u = st.user || await api.me();
+    if (!u) u = await api.register({ name: (d.contact || '').trim() || d.name, login: d.phone, password: d.password, role: 'shop' });
     if (u.role !== 'shop') throw new Error('На цьому пристрої вже є інший акаунт Їжака. Зареєструйте заклад з телефона закладу.');
     await api.saveShop({ ...d, halal: !!d.halal });
     go('shop-place/1');

@@ -60,11 +60,27 @@ function ok({ data, error }) {
   return data;
 }
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+// Акаунти «телефон + пароль» мають службову адресу на цьому домені. Людині її не показуємо.
+const PHONE_MAIL = /@phone\.yizhak\.org\.ua$/i;
+const phoneMail = p => p.slice(1) + '@phone.yizhak.org.ua';
+const PHONE_ERR = {
+  exists: 'Цей номер уже зареєстровано. Натисніть «Увійти».', captcha: 'Перевірка безпеки не пройшла. Оновіть сторінку і спробуйте ще раз.',
+  password: 'Пароль має бути щонайменше з 8 символів.', phone: 'Перевірте номер телефону. Наприклад: 067 123 45 67', name: 'Вкажіть ім’я.',
+  phone_mismatch: 'Номер не збігається з номером у профілі.', has_email: 'У цього акаунта вже є пароль.', auth: 'Увійдіть ще раз.',
+};
+async function phoneAuth(body) {
+  const { data, error } = await sb.functions.invoke('phone-auth', { body: { ...body, captcha: await captcha() } });
+  if (error) {
+    let code = ''; try { code = (await error.context.json()).error; } catch { /* мережа */ }
+    fail(PHONE_ERR[code] || 'Не вдалося зв’язатися з сервером. Перевірте інтернет і спробуйте ще раз.');
+  }
+  return data;
+}
 // Помилки входу з поштою: перекладаємо найчастіші.
 function authOk(res) {
   const m = res.error?.message || '';
   if (/already registered|already been registered|already exists/i.test(m)) fail('Ця пошта вже зареєстрована. Натисніть «Я вже маю акаунт».');
-  if (/invalid login credentials/i.test(m)) fail('Неправильна пошта або пароль.');
+  if (/invalid login credentials/i.test(m)) fail('Неправильний телефон, пошта або пароль.');
   if (/captcha/i.test(m)) fail('Перевірка безпеки не пройшла. Оновіть сторінку і спробуйте ще раз.');
   if (/email not confirmed/i.test(m)) fail('Пошту ще не підтверджено. Відкрийте лист від Їжака й натисніть посилання.');
   if (/signups? (are )?(not allowed|disabled)/i.test(m)) fail('Реєстрацію з поштою вимкнено на сервері.');
@@ -123,6 +139,42 @@ export const remoteApi = {
     return this.me();
   },
 
+  // Один екран: ім'я → телефон або пошта → пароль.
+  async register({ name, login, password, role }) {
+    name = String(name || '').trim(); login = String(login || '').trim(); password = String(password || '');
+    if (!name) fail('Вкажіть ім’я.');
+    if (!login) fail('Вкажіть телефон або пошту.');
+    if (password.length < 8) fail('Пароль має бути щонайменше з 8 символів.');
+    if (password.length > 72) fail('Пароль задовгий: максимум 72 символи.');
+    if (login.includes('@')) return this.signUpEmail({ name, email: login, password, role });
+    const p = normPhone(login); if (!p) fail('Перевірте номер телефону. Наприклад: 067 123 45 67. Або вкажіть пошту.');
+    if (await uidNow()) await sb.auth.signOut();
+    await phoneAuth({ action: 'signup', name, phone: p, password, role: role === 'shop' ? 'shop' : 'buyer' });
+    authOk(await sb.auth.signInWithPassword({ email: phoneMail(p), password, options: { captchaToken: await captcha() } }));
+    shopCache = null;
+    return this.me();
+  },
+  async login({ login, password }) {
+    login = String(login || '').trim();
+    if (!login) fail('Вкажіть телефон або пошту.');
+    if (login.includes('@')) return this.signInEmail({ email: login, password });
+    const p = normPhone(login); if (!p) fail('Перевірте номер телефону. Наприклад: 067 123 45 67. Або вкажіть пошту.');
+    return this.signInEmail({ email: phoneMail(p), password });
+  },
+  // Старий акаунт «лише за телефоном» на цьому пристрої отримує пароль — тепер можна входити з будь-якого телефона.
+  async setPhonePassword(password) {
+    password = String(password || '');
+    if (password.length < 8) fail('Пароль має бути щонайменше з 8 символів.');
+    const me = await this.me(); if (!me?.phone) fail('Спершу вкажіть телефон у профілі.');
+    await phoneAuth({ action: 'upgrade', phone: me.phone, password });
+    await sb.auth.refreshSession();
+  },
+  // Як людина входить: справжня пошта, телефон + пароль, або лише цей пристрій.
+  async authInfo() {
+    const u = (await sb.auth.getUser()).data.user; const e = u?.email || u?.new_email || '';
+    return { email: e && !PHONE_MAIL.test(e) ? e : null, phoneLogin: PHONE_MAIL.test(e), hasPassword: !!e };
+  },
+
   async signInEmail({ email, password }) {
     email = String(email || '').trim().toLowerCase();
     if (!EMAIL.test(email)) fail('Перевірте пошту. Наприклад: olena@gmail.com');
@@ -178,6 +230,7 @@ export const remoteApi = {
   // Лист із посиланням для нового пароля. Посилання веде назад на сайт з ?recovery=1.
   async resetPassword(email) {
     email = String(email || '').trim().toLowerCase();
+    if (!email.includes('@') && normPhone(email)) fail('Пароль від входу за телефоном поки відновлюємо через підтримку: напишіть на yizhak.ukraine@gmail.com з іменем і номером.');
     if (!EMAIL.test(email)) fail('Перевірте пошту. Наприклад: olena@gmail.com');
     authOk(await sb.auth.resetPasswordForEmail(email, { captchaToken: await captcha(), redirectTo: location.origin + location.pathname + '?recovery=1' }));
     return email;
@@ -200,7 +253,7 @@ export const remoteApi = {
     authOk(await sb.auth.updateUser({ password: pw }));
   },
 
-  async myEmail() { const u = (await sb.auth.getUser()).data.user; return u?.email || u?.new_email || null; },
+  async myEmail() { return (await this.authInfo()).email; },
 
   // Пілот: вхід без пошти й SMS. Сесія живе в цьому браузері, ім'я і телефон зберігаються в профілі.
   async signIn({ name, phone, role }) {

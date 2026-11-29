@@ -123,6 +123,19 @@ export const localApi = {
   },
 
   async signOut() { const db = load(); db.session = null; save(db); },
+  // У демо пароль не перевіряється: акаунти живуть лише в цьому браузері.
+  async register({ name, login, password, role }) {
+    if (String(login || '').includes('@')) fail('Вхід з поштою працює лише на сайті. У демо вкажіть телефон.');
+    if (String(password || '').length < 8) fail('Пароль має бути щонайменше з 8 символів.');
+    return this.signIn({ name, phone: login, role });
+  },
+  async login({ login }) {
+    const db = load(); const p = normPhone(login); if (!p) fail('Перевірте номер телефону. Наприклад: 067 123 45 67');
+    const u = db.users.find(x => x.phone === p) || fail('Акаунт із цим номером не знайдено. Зареєструйтеся.');
+    db.session = u.id; save(db); return u;
+  },
+  async setPhonePassword() {},
+  async authInfo() { return { email: null, phoneLogin: true, hasPassword: true }; },
   async signUpEmail() { fail('Вхід з поштою працює лише з сервером.'); },
   async signInEmail() { fail('Вхід з поштою працює лише з сервером.'); },
   async addEmail() { fail('Вхід з поштою працює лише з сервером.'); },
