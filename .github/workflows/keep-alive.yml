@@ -1,0 +1,22 @@
+# Безкоштовний Supabase присипляє проєкт після 7 днів без запитів до бази.
+# Цей робот кожні 3 дні робить один легкий запит, щоб Їжак не вимкнули.
+# Ключ береться з js/config.js — це публічний ключ, він і так є на сайті.
+name: Keep Supabase awake
+
+on:
+  schedule:
+    - cron: '17 6 */3 * *'
+  workflow_dispatch:
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Ping database
+        run: |
+          URL=$(grep -oE "https://[a-z0-9]+\.supabase\.co" js/config.js | head -1)
+          KEY=$(grep -oE "sb_publishable_[A-Za-z0-9_]+" js/config.js | head -1)
+          code=$(curl -s -o out.json -w '%{http_code}' -m 30 -H "apikey: $KEY" "$URL/rest/v1/settings?select=id&limit=1")
+          echo "HTTP $code"; cat out.json; echo
+          test "$code" = 200
