@@ -1,11 +1,13 @@
 # Безкоштовний Supabase присипляє проєкт після 7 днів без запитів до бази.
-# Цей робот кожні 3 дні робить один легкий запит, щоб Їжак не вимкнули.
+# Запиту раз на 3 дні не вистачило (пауза між 16 і 19.12.2026), тому робот
+# двічі на день читає кілька таблиць. Якщо база не відповідає, запуск падає
+# і GitHub надсилає листа власнику.
 # Ключ береться з js/config.js — це публічний ключ, він і так є на сайті.
 name: Keep Supabase awake
 
 on:
   schedule:
-    - cron: '17 6 */3 * *'
+    - cron: '17 5,17 * * *'
   workflow_dispatch:
 
 jobs:
@@ -17,6 +19,10 @@ jobs:
         run: |
           URL=$(grep -oE "https://[a-z0-9]+\.supabase\.co" js/config.js | head -1)
           KEY=$(grep -oE "sb_publishable_[A-Za-z0-9_]+" js/config.js | head -1)
-          code=$(curl -s -o out.json -w '%{http_code}' -m 30 -H "apikey: $KEY" "$URL/rest/v1/settings?select=id&limit=1")
-          echo "HTTP $code"; cat out.json; echo
-          test "$code" = 200
+          fail=0
+          for q in "settings?select=id" "shops?select=id&limit=20" "offers?select=id&limit=20"; do
+            code=$(curl -s -o /dev/null -w '%{http_code}' --retry 3 --retry-delay 10 --retry-all-errors -m 30 -H "apikey: $KEY" "$URL/rest/v1/$q" || true)
+            echo "$q: HTTP $code"
+            [ "$code" = 200 ] || fail=1
+          done
+          exit $fail
